@@ -3,6 +3,6 @@ package models
 type Role string
 
 const (
-	Customer Role = "Customer"
-	Provider Role = "ServiceProvider"
+	Customer Role = "client"
+	Provider Role = "provider"
 )
