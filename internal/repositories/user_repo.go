@@ -12,6 +12,7 @@ import (
 
 var (
 	ErrUserAlreadyExists = errors.New("user already exists")
+	ErrUserNotFound      = errors.New("user not found")
 )
 
 type UserRepo interface {
@@ -66,13 +67,56 @@ func (u *UserRepoImpl) existsByEmail(ctx context.Context, email string) (bool, e
 }
 
 func (u *UserRepoImpl) GetByID(ctx context.Context, id int64) (*models.User, error) {
-	//TODO implement me
-	panic("implement me")
+	const q = `SELECT id, name, email, role,  language FROM users WHERE id = $1`
+
+	user := &models.User{}
+
+	err := u.db.QueryRowContext(ctx, q, id).Scan(
+		&user.ID,
+		&user.Name,
+		&user.Email,
+		&user.Role,
+		&user.Lang,
+	)
+	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return nil, ErrUserNotFound
+		}
+
+		u.logger.Debug("failed to execute query", "error", err)
+		return nil, fmt.Errorf("failed to execute query: %w", err)
+	}
+
+	u.logger.Info("user found", "user", user)
+
+	return user, nil
 }
 
 func (u *UserRepoImpl) GetByEmail(ctx context.Context, email string) (*models.User, error) {
-	//TODO implement me
-	panic("implement me")
+	const q = `SELECT id, name, email, role,password_hash, language FROM users WHERE email = $1`
+
+	user := &models.User{}
+
+	err := u.db.QueryRowContext(ctx, q, email).Scan(
+		&user.ID,
+		&user.Name,
+		&user.Email,
+		&user.Role,
+		&user.PasswordHashed,
+		&user.Lang,
+	)
+	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return nil, ErrUserNotFound
+		}
+
+		u.logger.Debug("failed to execute query", "error", err)
+		return nil, fmt.Errorf("failed to execute query: %w", err)
+	}
+
+	u.logger.Info("user found", "user", user)
+
+	return user, nil
 }
 
 func (u *UserRepoImpl) Update(ctx context.Context, user *models.User) error {

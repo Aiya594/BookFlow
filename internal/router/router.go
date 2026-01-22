@@ -10,6 +10,7 @@ func Router(auth *handlers.AuthHandler) http.Handler {
 	mux := http.NewServeMux()
 
 	mux.HandleFunc("POST  /api/auth/register", auth.Register)
+	mux.HandleFunc("POST  /api/auth/login", auth.Login)
 
 	return mux
 }
