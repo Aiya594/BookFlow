@@ -3,17 +3,24 @@ package main
 import (
 	"context"
 	"log"
+	"log/slog"
+	"net/http"
 	"os"
 	"os/signal"
-	_ "os/signal"
 	"time"
 
 	"github.com/Aiya594/aitu-ap-FinalProject/internal/config"
+	"github.com/Aiya594/aitu-ap-FinalProject/internal/handlers"
+	"github.com/Aiya594/aitu-ap-FinalProject/internal/repositories"
+	"github.com/Aiya594/aitu-ap-FinalProject/internal/router"
+	"github.com/Aiya594/aitu-ap-FinalProject/internal/services"
 	"github.com/joho/godotenv"
 	_ "github.com/lib/pq"
 )
 
 func main() {
+	logger := slog.New(slog.NewTextHandler(os.Stdout, nil))
+
 	ctx, stop := signal.NotifyContext(
 		context.Background(),
 		os.Interrupt,
@@ -24,6 +31,8 @@ func main() {
 	if err != nil {
 		log.Fatal("Error loading .env file", err)
 	}
+
+	logger.Info("connecting to database")
 
 	db, err := config.Connect(ctx)
 	if err != nil {
@@ -37,18 +46,36 @@ func main() {
 
 	log.Printf("DB OK. now=%s", now.Format(time.RFC3339))
 
-	//go func() {
-	//	log.Println("Starting server on http://localhost:8080")
-	//	err := server.ListenAndServe()
-	//	if err != nil && err != http.ErrServerClosed {
-	//		log.Fatalf("Server failed: %v", err)
-	//	}
-	//}()
+	logger.Info("Connected to database")
 
-	//<-ctx.Done()
-	//log.Println("Shutting down server...")
-	//
-	//ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-	//defer cancel()
+	userRepo := repositories.NewUserRepo(db, logger)
+	authSvc := services.NewAuthSVCImpl(userRepo, logger)
+	authHandler := handlers.NewAuthHandler(authSvc, logger, ctx)
 
+	mux := router.Router(authHandler)
+
+	server := &http.Server{
+		Addr:    ":" + "8080",
+		Handler: mux,
+	}
+
+	go func() {
+		logger.Info("starting server", "port", "8080")
+		if err := server.ListenAndServe(); err != nil && err != http.ErrServerClosed {
+			logger.Error("server failed", "error", err)
+		}
+	}()
+
+	<-ctx.Done()
+	logger.Info("shutdown signal received")
+
+	shutdownCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+
+	if err := server.Shutdown(shutdownCtx); err != nil {
+		logger.Error("graceful shutdown failed", "error", err)
+		_ = server.Close()
+	}
+
+	logger.Info("server stopped")
 }
