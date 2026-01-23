@@ -24,6 +24,17 @@ func Router(auth *handlers.AuthHandler, logger *slog.Logger) http.Handler {
 
 	//mux.HandleFunc("POST  /api/auth/register", auth.Register)
 	//mux.HandleFunc("POST  /api/auth/login", auth.Login)
-	
+	fs := http.FileServer(http.Dir("./web"))
+	mux.Handle("/static/", fs)
+
+	//HTML pages
+	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/" {
+			http.ServeFile(w, r, "./web/index.html")
+			return
+		}
+		http.ServeFile(w, r, "./web"+r.URL.Path)
+	})
+
 	return middleware.Logging(logger)(mux)
 }

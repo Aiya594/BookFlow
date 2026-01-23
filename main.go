@@ -12,6 +12,7 @@ import (
 
 	"github.com/Aiya594/aitu-ap-FinalProject/internal/config"
 	"github.com/Aiya594/aitu-ap-FinalProject/internal/handlers"
+	"github.com/Aiya594/aitu-ap-FinalProject/internal/middleware"
 	"github.com/Aiya594/aitu-ap-FinalProject/internal/repositories"
 	"github.com/Aiya594/aitu-ap-FinalProject/internal/router"
 	"github.com/Aiya594/aitu-ap-FinalProject/internal/services"
@@ -57,11 +58,11 @@ func main() {
 
 	server := &http.Server{
 		Addr:    ":" + "8080",
-		Handler: mux,
+		Handler: middleware.WithCORS(mux),
 	}
 
 	go func() {
-		logger.Info("starting server", "port", "8080")
+		logger.Info("starting server", "port", "8080", "url", "http://localhost:8080/")
 		if err := server.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
 			logger.Error("server failed", "error", err)
 		}
