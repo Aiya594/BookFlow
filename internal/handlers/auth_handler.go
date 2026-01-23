@@ -28,10 +28,6 @@ func NewAuthHandler(svc services.AuthSVC, logger *slog.Logger, ctx context.Conte
 
 // Register POST /api/v1/auth/register
 func (h *AuthHandler) Register(w http.ResponseWriter, r *http.Request) {
-	if r.Method != http.MethodPost {
-		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
-		return
-	}
 
 	body, err := io.ReadAll(r.Body)
 	if err != nil {
@@ -70,10 +66,6 @@ func (h *AuthHandler) Register(w http.ResponseWriter, r *http.Request) {
 
 // Login POST /api/auth/login
 func (h *AuthHandler) Login(w http.ResponseWriter, r *http.Request) {
-	if r.Method != http.MethodPost {
-		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
-		return
-	}
 	email := r.URL.Query().Get("email")
 	password := r.URL.Query().Get("password")
 

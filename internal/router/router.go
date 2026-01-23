@@ -1,16 +1,29 @@
 package router
 
 import (
+	"log/slog"
 	"net/http"
 
 	"github.com/Aiya594/aitu-ap-FinalProject/internal/handlers"
+	"github.com/Aiya594/aitu-ap-FinalProject/internal/middleware"
 )
 
-func Router(auth *handlers.AuthHandler) http.Handler {
+func Router(auth *handlers.AuthHandler, logger *slog.Logger) http.Handler {
 	mux := http.NewServeMux()
 
-	mux.HandleFunc("POST  /api/auth/register", auth.Register)
-	mux.HandleFunc("POST  /api/auth/login", auth.Login)
+	mux.Handle("/api/auth/register",
+		middleware.Method(http.MethodPost)(
+			middleware.RequireJSON()(http.HandlerFunc(auth.Register)),
+		),
+	)
 
-	return mux
+	mux.Handle("/api/auth/login",
+		middleware.Method(http.MethodPost)(
+			http.HandlerFunc(auth.Login)),
+	)
+
+	//mux.HandleFunc("POST  /api/auth/register", auth.Register)
+	//mux.HandleFunc("POST  /api/auth/login", auth.Login)
+	
+	return middleware.Logging(logger)(mux)
 }
