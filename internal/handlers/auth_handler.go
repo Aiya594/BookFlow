@@ -28,10 +28,6 @@ func NewAuthHandler(svc services.AuthSVC, logger *slog.Logger, ctx context.Conte
 
 // Register POST /api/v1/auth/register
 func (h *AuthHandler) Register(w http.ResponseWriter, r *http.Request) {
-	if r.Method != http.MethodPost {
-		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
-		return
-	}
 
 	body, err := io.ReadAll(r.Body)
 	if err != nil {
@@ -65,19 +61,50 @@ func (h *AuthHandler) Register(w http.ResponseWriter, r *http.Request) {
 		h.logger.Error("couldnt send meassage", "error", err)
 		sendError(w, err)
 	}
+
+}
+
+// Login POST /api/auth/login
+func (h *AuthHandler) Login(w http.ResponseWriter, r *http.Request) {
+	email := r.URL.Query().Get("email")
+	password := r.URL.Query().Get("password")
+
+	user, err := h.svc.Login(h.ctx, email, password)
+	if err != nil {
+		h.logger.Error("failed to login", "error", err)
+		sendError(w, err)
+		return
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusOK)
+	err = json.NewEncoder(w).Encode(map[string]any{
+		"name":  user.Name,
+		"email": user.Email,
+		"role":  user.Role,
+		"lang":  user.Lang,
+	})
+	if err != nil {
+		h.logger.Error("couldnt send meassage", "error", err)
+		sendError(w, err)
+		return
+	}
+
 }
 
 func sendError(w http.ResponseWriter, err error) {
 	switch {
-	case errors.Is(err, services.ErrInvalidInput):
+	case errors.Is(err, services.ErrInvalidInput) ||
+		errors.Is(err, services.ErrInvalidPassword):
 		http.Error(w, err.Error(), http.StatusBadRequest)
 		return
 	case errors.Is(err, repositories.ErrUserAlreadyExists):
 		http.Error(w, err.Error(), http.StatusConflict)
 		return
+	case errors.Is(err, repositories.ErrUserNotFound):
+		http.Error(w, err.Error(), http.StatusNotFound)
+		return
 	default:
 		http.Error(w, "internal error", http.StatusInternalServerError)
 		return
 	}
-
 }

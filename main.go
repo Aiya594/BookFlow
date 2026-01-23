@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"errors"
 	"log"
 	"log/slog"
 	"net/http"
@@ -52,7 +53,7 @@ func main() {
 	authSvc := services.NewAuthSVCImpl(userRepo, logger)
 	authHandler := handlers.NewAuthHandler(authSvc, logger, ctx)
 
-	mux := router.Router(authHandler)
+	mux := router.Router(authHandler, logger)
 
 	server := &http.Server{
 		Addr:    ":" + "8080",
@@ -61,7 +62,7 @@ func main() {
 
 	go func() {
 		logger.Info("starting server", "port", "8080")
-		if err := server.ListenAndServe(); err != nil && err != http.ErrServerClosed {
+		if err := server.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
 			logger.Error("server failed", "error", err)
 		}
 	}()

@@ -17,10 +17,12 @@ import (
 var (
 	ErrInvalidCredentials = errors.New("invalid credentials")
 	ErrInvalidInput       = errors.New("invalid input")
+	ErrInvalidPassword    = errors.New("invalid password")
 )
 
 type AuthSVC interface {
 	Register(ctx context.Context, userInp *RegisterInputs) error
+	Login(ctx context.Context, email, password string) (*models.User, error)
 }
 
 type AuthSVCImpl struct {
@@ -87,4 +89,41 @@ func (us *AuthSVCImpl) Register(ctx context.Context, userInp *RegisterInputs) er
 	}
 
 	return us.repo.Create(ctx, user)
+}
+
+func (us *AuthSVCImpl) Login(ctx context.Context, email, password string) (*models.User, error) {
+	email = strings.ToLower(strings.TrimSpace(email))
+	password = strings.TrimSpace(password)
+	if email == "" || password == "" {
+		us.logger.Error("email or password is empty")
+		return nil, ErrInvalidInput
+	}
+
+	_, err := mail.ParseAddress(email)
+	if err != nil {
+		us.logger.Error("email is invalid", "email", email)
+		return nil, fmt.Errorf("email is invalid:%w", ErrInvalidInput)
+	}
+
+	user, err := us.repo.GetByEmail(ctx, email)
+	if err != nil {
+		us.logger.Debug("failed to get user by email", "email", email, "error", err)
+		return nil, fmt.Errorf("failed to get user by email: %w", err)
+	}
+
+	err = bcrypt.CompareHashAndPassword([]byte(user.PasswordHashed), []byte(password))
+	if err != nil {
+		us.logger.Debug("failed to compare password", "error", err)
+		return nil, fmt.Errorf("failed to login: %w", ErrInvalidPassword)
+	}
+
+	userData, err := us.repo.GetByID(ctx, user.ID)
+	if err != nil {
+		us.logger.Debug("failed to get user by id", "id", user.ID, "error", err)
+		return nil, fmt.Errorf("failed to get user by id: %w", err)
+	}
+
+	us.logger.Info("user data received")
+
+	return userData, nil
 }
