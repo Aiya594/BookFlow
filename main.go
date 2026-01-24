@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"errors"
+	"fmt"
 	"log"
 	"log/slog"
 	"net/http"
@@ -36,7 +37,9 @@ func main() {
 
 	logger.Info("connecting to database")
 
-	db, err := config.Connect(ctx)
+	cfg := config.NewConfig()
+
+	db, err := cfg.Connect(ctx)
 	if err != nil {
 		log.Fatal(err)
 	}
@@ -51,18 +54,19 @@ func main() {
 	logger.Info("Connected to database")
 
 	userRepo := repositories.NewUserRepo(db, logger)
-	authSvc := services.NewAuthSVCImpl(userRepo, logger)
+	authSvc := services.NewAuthSVCImpl(userRepo, logger, cfg.JwtSecret)
 	authHandler := handlers.NewAuthHandler(authSvc, logger, ctx)
-
-	mux := router.Router(authHandler, logger)
+	usersHandler := handlers.NewUserHandler(userRepo, logger)
+	mux := router.Router(authHandler, usersHandler, cfg.JwtSecret, logger)
 
 	server := &http.Server{
-		Addr:    ":" + "8080",
+		Addr:    ":" + cfg.Port,
 		Handler: middleware.WithCORS(mux),
 	}
 
+	url := fmt.Sprintf("http://%s:%s/", cfg.Host, cfg.Port)
 	go func() {
-		logger.Info("starting server", "port", "8080", "url", "http://localhost:8080/")
+		logger.Info("starting server", "port", cfg.Port, "url", url)
 		if err := server.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
 			logger.Error("server failed", "error", err)
 		}

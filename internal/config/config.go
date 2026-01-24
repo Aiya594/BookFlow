@@ -10,10 +10,24 @@ import (
 	_ "github.com/lib/pq"
 )
 
-func Connect(ctx context.Context) (*sql.DB, error) {
-	connStr := os.Getenv("DATABASE_URL")
+type Config struct {
+	Port      string
+	Host      string
+	ConnStrDB string
+	JwtSecret string
+}
 
-	db, err := sql.Open("postgres", connStr)
+func NewConfig() *Config {
+	return &Config{
+		Port:      os.Getenv("PORT"),
+		Host:      os.Getenv("HOST"),
+		ConnStrDB: os.Getenv("DATABASE_URL"),
+		JwtSecret: os.Getenv("JWT_SECRET"),
+	}
+}
+
+func (c *Config) Connect(ctx context.Context) (*sql.DB, error) {
+	db, err := sql.Open("postgres", c.ConnStrDB)
 	if err != nil {
 		return nil, fmt.Errorf("error connecting to database: %v", err)
 	}

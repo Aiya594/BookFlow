@@ -9,25 +9,27 @@ import (
 	"strings"
 	"time"
 
+	"github.com/Aiya594/aitu-ap-FinalProject/internal/middleware"
 	"github.com/Aiya594/aitu-ap-FinalProject/internal/models"
 	"github.com/Aiya594/aitu-ap-FinalProject/internal/repositories"
+	"github.com/golang-jwt/jwt/v5"
 	"golang.org/x/crypto/bcrypt"
 )
 
 var (
-	ErrInvalidCredentials = errors.New("invalid credentials")
-	ErrInvalidInput       = errors.New("invalid input")
-	ErrInvalidPassword    = errors.New("invalid password")
+	ErrInvalidInput    = errors.New("invalid input")
+	ErrInvalidPassword = errors.New("invalid password")
 )
 
 type AuthSVC interface {
 	Register(ctx context.Context, userInp *RegisterInputs) error
-	Login(ctx context.Context, email, password string) (*models.User, error)
+	Login(ctx context.Context, email, password string) (string, *models.User, error)
 }
 
 type AuthSVCImpl struct {
-	repo   repositories.UserRepo
-	logger *slog.Logger
+	repo      repositories.UserRepo
+	logger    *slog.Logger
+	jwtSecret string
 }
 
 type RegisterInputs struct {
@@ -39,21 +41,25 @@ type RegisterInputs struct {
 	CreatedAt time.Time   `json:"created_at"`
 }
 
-func NewAuthSVCImpl(repo repositories.UserRepo, logger *slog.Logger) *AuthSVCImpl {
-	return &AuthSVCImpl{repo: repo, logger: logger}
+func NewAuthSVCImpl(repo repositories.UserRepo, logger *slog.Logger, jwtSecret string) *AuthSVCImpl {
+	return &AuthSVCImpl{repo: repo, logger: logger, jwtSecret: jwtSecret}
 }
 
 func (us *AuthSVCImpl) Register(ctx context.Context, userInp *RegisterInputs) error {
 	email := strings.ToLower(strings.TrimSpace(userInp.Email))
 	name := strings.TrimSpace(userInp.Name)
 	password := strings.TrimSpace(userInp.Password)
+	lang := strings.TrimSpace(userInp.Lang)
+
 	role := userInp.Role
 
 	if email == "" || name == "" || password == "" {
 		us.logger.Error("name, email or password is empty", "email", email, "name", name, "role", role)
 		return fmt.Errorf("name, email or password is empty:%w", ErrInvalidInput)
 	}
-
+	if lang == "" {
+		lang = "en"
+	}
 	_, err := mail.ParseAddress(email)
 	if err != nil {
 		us.logger.Error("email is invalid", "email", email, "name", name, "role", role)
@@ -85,45 +91,62 @@ func (us *AuthSVCImpl) Register(ctx context.Context, userInp *RegisterInputs) er
 		Email:          email,
 		PasswordHashed: string(pswd),
 		Role:           rl,
+		Lang:           lang,
 		CreatedAt:      time.Now(),
 	}
 
 	return us.repo.Create(ctx, user)
 }
 
-func (us *AuthSVCImpl) Login(ctx context.Context, email, password string) (*models.User, error) {
+func (us *AuthSVCImpl) Login(ctx context.Context, email, password string) (string, *models.User, error) {
 	email = strings.ToLower(strings.TrimSpace(email))
 	password = strings.TrimSpace(password)
 	if email == "" || password == "" {
 		us.logger.Error("email or password is empty")
-		return nil, ErrInvalidInput
+		return "", nil, ErrInvalidInput
 	}
 
 	_, err := mail.ParseAddress(email)
 	if err != nil {
 		us.logger.Error("email is invalid", "email", email)
-		return nil, fmt.Errorf("email is invalid:%w", ErrInvalidInput)
+		return "", nil, fmt.Errorf("email is invalid:%w", ErrInvalidInput)
 	}
 
 	user, err := us.repo.GetByEmail(ctx, email)
 	if err != nil {
 		us.logger.Debug("failed to get user by email", "email", email, "error", err)
-		return nil, fmt.Errorf("failed to get user by email: %w", err)
+		return "", nil, fmt.Errorf("failed to get user by email: %w", err)
 	}
 
 	err = bcrypt.CompareHashAndPassword([]byte(user.PasswordHashed), []byte(password))
 	if err != nil {
 		us.logger.Debug("failed to compare password", "error", err)
-		return nil, fmt.Errorf("failed to login: %w", ErrInvalidPassword)
+		return "", nil, fmt.Errorf("failed to login: %w", ErrInvalidPassword)
 	}
 
 	userData, err := us.repo.GetByID(ctx, user.ID)
 	if err != nil {
 		us.logger.Debug("failed to get user by id", "id", user.ID, "error", err)
-		return nil, fmt.Errorf("failed to get user by id: %w", err)
+		return "", nil, fmt.Errorf("failed to get user by id: %w", err)
+	}
+
+	claims := middleware.Claims{
+		UserID: user.ID,
+		Role:   string(user.Role),
+		RegisteredClaims: jwt.RegisteredClaims{
+			ExpiresAt: jwt.NewNumericDate(time.Now().Add(24 * time.Hour)),
+			IssuedAt:  jwt.NewNumericDate(time.Now()),
+		},
+	}
+
+	token := jwt.NewWithClaims(jwt.SigningMethodHS256, claims)
+
+	tokenStr, err := token.SignedString([]byte(us.jwtSecret))
+	if err != nil {
+		return "", nil, err
 	}
 
 	us.logger.Info("user data received")
 
-	return userData, nil
+	return tokenStr, userData, nil
 }
