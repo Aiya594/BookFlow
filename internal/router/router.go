@@ -9,7 +9,7 @@ import (
 	"github.com/Aiya594/aitu-ap-FinalProject/internal/middleware"
 )
 
-func Router(auth *handlers.AuthHandler, users *handlers.UserHandler, jwtSecret string, logger *slog.Logger) http.Handler {
+func Router(auth *handlers.AuthHandler, users *handlers.UserHandler, services *handlers.ServiceHandler, jwtSecret string, logger *slog.Logger) http.Handler {
 	mux := http.NewServeMux()
 
 	//public api s
@@ -24,6 +24,7 @@ func Router(auth *handlers.AuthHandler, users *handlers.UserHandler, jwtSecret s
 			middleware.RequireJSON()(http.HandlerFunc(auth.Login))),
 	)
 
+	//for private api
 	authMW := middleware.AuthJWT(jwtSecret, logger)
 
 	mux.Handle("/api/v1/users/me",
@@ -32,13 +33,66 @@ func Router(auth *handlers.AuthHandler, users *handlers.UserHandler, jwtSecret s
 		),
 	)
 
-	//mux.HandleFunc("POST  /api/auth/register", auth.Register)
-	//mux.HandleFunc("POST  /api/auth/login", auth.Login)
+	//protected (provider)
+	providerOnly := middleware.RequireRole("provider")
+	mux.HandleFunc("/api/v1/services", func(w http.ResponseWriter, r *http.Request) {
+		switch r.Method {
+
+		case http.MethodGet:
+			// PUBLIC
+			services.List(w, r)
+			return
+
+		case http.MethodPost:
+			// PROVIDER ONLY
+			h := middleware.Chain(
+				middleware.RequireJSON()(http.HandlerFunc(services.Create)),
+				authMW,
+				middleware.RequireRole("provider"),
+			)
+			h.ServeHTTP(w, r)
+			return
+
+		default:
+			http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+			return
+		}
+	})
+
+	mux.HandleFunc("/api/v1/services/{id}", func(w http.ResponseWriter, r *http.Request) {
+		switch r.Method {
+		case http.MethodGet:
+			services.Get(w, r)
+			return
+
+		case http.MethodPatch:
+			h := middleware.Chain(
+				middleware.RequireJSON()(http.HandlerFunc(services.Update)),
+				authMW,
+				providerOnly,
+			)
+			h.ServeHTTP(w, r)
+			return
+
+		case http.MethodDelete:
+			h := middleware.Chain(
+				http.HandlerFunc(services.Delete),
+				authMW,
+				providerOnly,
+			)
+			h.ServeHTTP(w, r)
+			return
+
+		default:
+			http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+			return
+		}
+	})
+
 	mux.Handle("/static/",
 		http.StripPrefix("/static/", http.FileServer(http.Dir("./web/static"))),
 	)
 
-	// /js/... -> ./web/js/...
 	mux.Handle("/js/",
 		http.StripPrefix("/js/", http.FileServer(http.Dir("./web/js"))),
 	)
@@ -47,7 +101,6 @@ func Router(auth *handlers.AuthHandler, users *handlers.UserHandler, jwtSecret s
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
 		path := r.URL.Path
 
-		// Не отдаём HTML на путях, где должны быть API/ассеты
 		if strings.HasPrefix(path, "/api/") ||
 			strings.HasPrefix(path, "/static/") ||
 			strings.HasPrefix(path, "/js/") {
@@ -60,7 +113,6 @@ func Router(auth *handlers.AuthHandler, users *handlers.UserHandler, jwtSecret s
 			return
 		}
 
-		// Прямой доступ к страницам: /login.html -> ./web/login.html
 		http.ServeFile(w, r, "./web"+path)
 	})
 

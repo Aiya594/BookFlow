@@ -53,11 +53,21 @@ func main() {
 
 	logger.Info("Connected to database")
 
+	//repositories
 	userRepo := repositories.NewUserRepo(db, logger)
+	serviceRepo := repositories.NewServiceRepo(db, logger)
+
+	//services
 	authSvc := services.NewAuthSVCImpl(userRepo, logger, cfg.JwtSecret)
+	serviceSvc := services.NewServiceSVC(serviceRepo)
+
+	//handlers
 	authHandler := handlers.NewAuthHandler(authSvc, logger, ctx)
 	usersHandler := handlers.NewUserHandler(userRepo, logger)
-	mux := router.Router(authHandler, usersHandler, cfg.JwtSecret, logger)
+	serviceHandler := handlers.NewServiceHandler(serviceSvc)
+
+	//router
+	mux := router.Router(authHandler, usersHandler, serviceHandler, cfg.JwtSecret, logger)
 
 	server := &http.Server{
 		Addr:    ":" + cfg.Port,

@@ -110,11 +110,14 @@ func sendError(w http.ResponseWriter, err error) {
 	case errors.Is(err, repositories.ErrUserAlreadyExists):
 		http.Error(w, err.Error(), http.StatusConflict)
 		return
-	case errors.Is(err, repositories.ErrUserNotFound):
+	case errors.Is(err, repositories.ErrUserNotFound) ||
+		errors.Is(err, repositories.ErrServiceNotFound):
 		http.Error(w, err.Error(), http.StatusNotFound)
 		return
 	case errors.Is(err, services.ErrInvalidPassword):
 		http.Error(w, err.Error(), http.StatusUnauthorized)
+	case errors.Is(err, services.ErrForbidden):
+		http.Error(w, err.Error(), http.StatusForbidden)
 	default:
 		http.Error(w, "internal error", http.StatusInternalServerError)
 		return
