@@ -9,7 +9,7 @@ import (
 	"github.com/Aiya594/aitu-ap-FinalProject/internal/middleware"
 )
 
-func Router(auth *handlers.AuthHandler, users *handlers.UserHandler, services *handlers.ServiceHandler, jwtSecret string, logger *slog.Logger) http.Handler {
+func Router(auth *handlers.AuthHandler, users *handlers.UserHandler, services *handlers.ServiceHandler, slots *handlers.SlotHandler, jwtSecret string, logger *slog.Logger) http.Handler {
 	mux := http.NewServeMux()
 
 	//public api s
@@ -83,6 +83,51 @@ func Router(auth *handlers.AuthHandler, users *handlers.UserHandler, services *h
 			h.ServeHTTP(w, r)
 			return
 
+		default:
+			http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+			return
+		}
+	})
+
+	mux.HandleFunc("/api/v1/services/{serviceId}/slots", func(w http.ResponseWriter, r *http.Request) {
+		switch r.Method {
+		case http.MethodGet:
+			// PUBLIC: only available=true
+			slots.ListPublic(w, r)
+			return
+		case http.MethodPost:
+			// PROVIDER ONLY (owner)
+			h := middleware.Chain(
+				middleware.RequireJSON()(http.HandlerFunc(slots.Create)),
+				authMW,
+				providerOnly,
+			)
+			h.ServeHTTP(w, r)
+			return
+		default:
+			http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+			return
+		}
+	})
+
+	mux.HandleFunc("/api/v1/services/{serviceId}/slots/{slotId}", func(w http.ResponseWriter, r *http.Request) {
+		switch r.Method {
+		case http.MethodPatch:
+			h := middleware.Chain(
+				middleware.RequireJSON()(http.HandlerFunc(slots.Update)),
+				authMW,
+				providerOnly,
+			)
+			h.ServeHTTP(w, r)
+			return
+		case http.MethodDelete:
+			h := middleware.Chain(
+				http.HandlerFunc(slots.Delete),
+				authMW,
+				providerOnly,
+			)
+			h.ServeHTTP(w, r)
+			return
 		default:
 			http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
 			return
