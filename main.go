@@ -56,18 +56,21 @@ func main() {
 	//repositories
 	userRepo := repositories.NewUserRepo(db, logger)
 	serviceRepo := repositories.NewServiceRepo(db, logger)
+	slotRepo := repositories.NewSlotRepo(db, logger)
 
 	//services
 	authSvc := services.NewAuthSVCImpl(userRepo, logger, cfg.JwtSecret)
 	serviceSvc := services.NewServiceSVC(serviceRepo)
+	slotSvc := services.NewSlotSVC(slotRepo, serviceRepo)
 
 	//handlers
 	authHandler := handlers.NewAuthHandler(authSvc, logger, ctx)
 	usersHandler := handlers.NewUserHandler(userRepo, logger)
 	serviceHandler := handlers.NewServiceHandler(serviceSvc)
+	slotHandler := handlers.NewSlotHandler(slotSvc)
 
 	//router
-	mux := router.Router(authHandler, usersHandler, serviceHandler, cfg.JwtSecret, logger)
+	mux := router.Router(authHandler, usersHandler, serviceHandler, slotHandler, cfg.JwtSecret, logger)
 
 	server := &http.Server{
 		Addr:    ":" + cfg.Port,
