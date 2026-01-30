@@ -118,6 +118,13 @@ func sendError(w http.ResponseWriter, err error) {
 		http.Error(w, err.Error(), http.StatusUnauthorized)
 	case errors.Is(err, services.ErrForbidden):
 		http.Error(w, err.Error(), http.StatusForbidden)
+	case errors.Is(err, repositories.ErrServiceNotFound) ||
+		errors.Is(err, repositories.ErrSlotNotFound):
+		http.Error(w, err.Error(), http.StatusNotFound)
+		return
+	case errors.Is(err, repositories.ErrSlotLocked):
+		http.Error(w, err.Error(), http.StatusConflict)
+		return
 	default:
 		http.Error(w, "internal error", http.StatusInternalServerError)
 		return
