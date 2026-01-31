@@ -19,10 +19,6 @@ type ServiceRepo interface {
 	Delete(ctx context.Context, id int64) error
 }
 
-var (
-	ErrServiceNotFound = errors.New("service not found")
-)
-
 type ServiceRepoImpl struct {
 	logger *slog.Logger
 	db     *sql.DB
@@ -60,7 +56,7 @@ func (r *ServiceRepoImpl) GetServiceByID(ctx context.Context, id int64) (*models
 	)
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
-			return nil, ErrServiceNotFound
+			return nil, ErrNotFound
 		}
 		return nil, fmt.Errorf("get service by id: %w", err)
 	}
@@ -163,7 +159,7 @@ func (r *ServiceRepoImpl) UpdateService(ctx context.Context, id int64, s *models
 	}
 	aff, _ := res.RowsAffected()
 	if aff == 0 {
-		return ErrServiceNotFound
+		return ErrNotFound
 	}
 	return nil
 }
@@ -176,7 +172,7 @@ func (r *ServiceRepoImpl) Delete(ctx context.Context, id int64) error {
 	}
 	aff, _ := res.RowsAffected()
 	if aff == 0 {
-		return ErrServiceNotFound
+		return ErrNotFound
 	}
 	return nil
 }
