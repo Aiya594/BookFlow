@@ -13,12 +13,19 @@ import (
 type ctxKey string
 
 const (
-	CtxUserID ctxKey = "user_id"
-	CtxRole   ctxKey = "role"
+	CtxUserID     ctxKey = "user_id"
+	CtxProviderID ctxKey = "provider_id"
+	CtxRole       ctxKey = "role"
 )
 
 func UserIDFromContext(ctx context.Context) (int64, bool) {
 	v := ctx.Value(CtxUserID)
+	id, ok := v.(int64)
+	return id, ok
+}
+
+func ProviderIDFromContext(ctx context.Context) (int64, bool) {
+	v := ctx.Value(CtxProviderID)
 	id, ok := v.(int64)
 	return id, ok
 }
@@ -30,8 +37,9 @@ func RoleFromContext(ctx context.Context) (string, bool) {
 }
 
 type Claims struct {
-	UserID int64  `json:"user_id"`
-	Role   string `json:"role"`
+	UserID     int64  `json:"user_id"`
+	Role       string `json:"role"`
+	ProviderID int64  `json:"provider_id"`
 	jwt.RegisteredClaims
 }
 
@@ -84,7 +92,12 @@ func AuthJWT(secret string, logger *slog.Logger) func(http.Handler) http.Handler
 			ctx := context.WithValue(r.Context(), CtxUserID, claims.UserID)
 			ctx = context.WithValue(ctx, CtxRole, claims.Role)
 
+			if claims.Role == "provider" {
+				ctx = context.WithValue(ctx, CtxProviderID, claims.UserID)
+			}
+
 			next.ServeHTTP(w, r.WithContext(ctx))
+
 		})
 	}
 }
