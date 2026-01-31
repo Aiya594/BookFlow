@@ -10,11 +10,6 @@ import (
 	"github.com/Aiya594/aitu-ap-FinalProject/internal/models"
 )
 
-var (
-	ErrUserAlreadyExists = errors.New("user already exists")
-	ErrUserNotFound      = errors.New("user not found")
-)
-
 type UserRepo interface {
 	Create(ctx context.Context, user *models.User) error
 
@@ -80,7 +75,7 @@ func (u *UserRepoImpl) GetByID(ctx context.Context, id int64) (*models.User, err
 	)
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
-			return nil, ErrUserNotFound
+			return nil, fmt.Errorf("failed to retrieve user info:%w", ErrNotFound)
 		}
 
 		u.logger.Debug("failed to execute query", "error", err)
@@ -107,7 +102,7 @@ func (u *UserRepoImpl) GetByEmail(ctx context.Context, email string) (*models.Us
 	)
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
-			return nil, ErrUserNotFound
+			return nil, fmt.Errorf("failed to get user by email=%s: %w", email, ErrNotFound)
 		}
 
 		u.logger.Debug("failed to execute query", "error", err)

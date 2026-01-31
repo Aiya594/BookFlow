@@ -2,7 +2,6 @@ package handlers
 
 import (
 	"encoding/json"
-	"errors"
 	"log/slog"
 	"net/http"
 
@@ -29,21 +28,16 @@ func (h *UserHandler) Me(w http.ResponseWriter, r *http.Request) {
 
 	u, err := h.users.GetByID(r.Context(), userID)
 	if err != nil {
-		if errors.Is(err, repositories.ErrUserNotFound) {
-			http.Error(w, "user not found", http.StatusNotFound)
-			return
-		}
-		h.logger.Error("get user by id failed", "error", err)
-		http.Error(w, "internal error", http.StatusInternalServerError)
+		sendError(w, err)
 		return
 	}
 
 	resp := map[string]any{
-		"id":    u.ID,
-		"name":  u.Name,
-		"email": u.Email,
-		"role":  u.Role,
-		"lang":  u.Lang,
+		"id":       u.ID,
+		"name":     u.Name,
+		"email":    u.Email,
+		"role":     u.Role,
+		"language": u.Lang,
 	}
 
 	w.Header().Set("Content-Type", "application/json")

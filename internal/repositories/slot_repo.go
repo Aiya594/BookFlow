@@ -19,12 +19,6 @@ type SlotsRepo interface {
 	Delete(ctx context.Context, id int64) error
 }
 
-var (
-	ErrSlotNotFound = errors.New("slot not found")
-	// slot cannot be updated/deleted because it already has a confirmed booking
-	ErrSlotLocked = errors.New("slot is locked (already booked)")
-)
-
 type SlotRepoImpl struct {
 	db     *sql.DB
 	logger *slog.Logger
@@ -113,7 +107,7 @@ func (r *SlotRepoImpl) GetSlotByID(ctx context.Context, serviceID int64, slotID 
 	)
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
-			return nil, ErrSlotNotFound
+			return nil, fmt.Errorf("couldnt find the slot with id=%v for service id=%v: %w", slotID, serviceID, ErrNotFound)
 		}
 		return nil, fmt.Errorf("get slot by id: %w", err)
 	}
@@ -154,7 +148,7 @@ func (r *SlotRepoImpl) Update(ctx context.Context, id int64, slot *models.Slot) 
 		var one int
 		err := r.db.QueryRowContext(ctx, existsQ, id).Scan(&one)
 		if errors.Is(err, sql.ErrNoRows) {
-			return ErrSlotNotFound
+			return fmt.Errorf("failed to update slot: %w", ErrNotFound)
 		}
 		return ErrSlotLocked
 	}
@@ -180,7 +174,7 @@ func (r *SlotRepoImpl) Delete(ctx context.Context, id int64) error {
 		var one int
 		err := r.db.QueryRowContext(ctx, existsQ, id).Scan(&one)
 		if errors.Is(err, sql.ErrNoRows) {
-			return ErrSlotNotFound
+			return fmt.Errorf("failed to delete slot=%v: %w", id, ErrNotFound)
 		}
 		return ErrSlotLocked
 	}

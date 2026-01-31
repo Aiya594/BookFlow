@@ -11,6 +11,7 @@ import (
 type SlotSVC interface {
 	Create(ctx context.Context, providerID int64, serviceID int64, in CreateSlotInput) (*models.Slot, error)
 	ListPublic(ctx context.Context, serviceID int64) ([]*models.Slot, error)
+	GetById(ctx context.Context, serviceID int64, slot int64) (*models.Slot, error)
 	Update(ctx context.Context, providerID int64, serviceID int64, slotID int64, in UpdateSlotInput) (*models.Slot, error)
 	Delete(ctx context.Context, providerID int64, serviceID int64, slotID int64) error
 }
@@ -63,6 +64,10 @@ func (s *SlotSvcImpl) Create(ctx context.Context, providerID, serviceID int64, i
 		return nil, err
 	}
 	return m, nil
+}
+
+func (s *SlotSvcImpl) GetById(ctx context.Context, serviceID int64, slot int64) (*models.Slot, error) {
+	return s.slots.GetSlotByID(ctx, serviceID, slot)
 }
 
 // public list: only available=true
