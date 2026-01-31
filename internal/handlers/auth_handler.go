@@ -3,12 +3,10 @@ package handlers
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"io"
 	"log/slog"
 	"net/http"
 
-	"github.com/Aiya594/aitu-ap-FinalProject/internal/repositories"
 	"github.com/Aiya594/aitu-ap-FinalProject/internal/services"
 )
 
@@ -92,7 +90,7 @@ func (h *AuthHandler) Login(w http.ResponseWriter, r *http.Request) {
 		"name":         user.Name,
 		"email":        user.Email,
 		"role":         user.Role,
-		"lang":         user.Lang,
+		"language":     user.Lang,
 	})
 	if err != nil {
 		h.logger.Error("couldnt send meassage", "error", err)
@@ -100,33 +98,4 @@ func (h *AuthHandler) Login(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-}
-
-func sendError(w http.ResponseWriter, err error) {
-	switch {
-	case errors.Is(err, services.ErrInvalidInput):
-		http.Error(w, err.Error(), http.StatusBadRequest)
-		return
-	case errors.Is(err, repositories.ErrUserAlreadyExists):
-		http.Error(w, err.Error(), http.StatusConflict)
-		return
-	case errors.Is(err, repositories.ErrUserNotFound) ||
-		errors.Is(err, repositories.ErrServiceNotFound):
-		http.Error(w, err.Error(), http.StatusNotFound)
-		return
-	case errors.Is(err, services.ErrInvalidPassword):
-		http.Error(w, err.Error(), http.StatusUnauthorized)
-	case errors.Is(err, services.ErrForbidden):
-		http.Error(w, err.Error(), http.StatusForbidden)
-	case errors.Is(err, repositories.ErrServiceNotFound) ||
-		errors.Is(err, repositories.ErrSlotNotFound):
-		http.Error(w, err.Error(), http.StatusNotFound)
-		return
-	case errors.Is(err, repositories.ErrSlotLocked):
-		http.Error(w, err.Error(), http.StatusConflict)
-		return
-	default:
-		http.Error(w, "internal error", http.StatusInternalServerError)
-		return
-	}
 }
