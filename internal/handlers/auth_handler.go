@@ -3,12 +3,10 @@ package handlers
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"io"
 	"log/slog"
 	"net/http"
 
-	"github.com/Aiya594/aitu-ap-FinalProject/internal/repositories"
 	"github.com/Aiya594/aitu-ap-FinalProject/internal/services"
 )
 
@@ -66,10 +64,20 @@ func (h *AuthHandler) Register(w http.ResponseWriter, r *http.Request) {
 
 // Login POST /api/auth/login
 func (h *AuthHandler) Login(w http.ResponseWriter, r *http.Request) {
-	email := r.URL.Query().Get("email")
-	password := r.URL.Query().Get("password")
+	//email := r.URL.Query().Get("email")
+	//password := r.URL.Query().Get("password")
 
-	user, err := h.svc.Login(h.ctx, email, password)
+	var req struct {
+		Email    string `json:"email"`
+		Password string `json:"password"`
+	}
+
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		h.logger.Error("invalid json", "error", err)
+		sendError(w, err)
+		return
+	}
+	token, user, err := h.svc.Login(r.Context(), req.Email, req.Password)
 	if err != nil {
 		h.logger.Error("failed to login", "error", err)
 		sendError(w, err)
@@ -78,10 +86,11 @@ func (h *AuthHandler) Login(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusOK)
 	err = json.NewEncoder(w).Encode(map[string]any{
-		"name":  user.Name,
-		"email": user.Email,
-		"role":  user.Role,
-		"lang":  user.Lang,
+		"access_token": token,
+		"name":         user.Name,
+		"email":        user.Email,
+		"role":         user.Role,
+		"language":     user.Lang,
 	})
 	if err != nil {
 		h.logger.Error("couldnt send meassage", "error", err)
@@ -89,22 +98,4 @@ func (h *AuthHandler) Login(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-}
-
-func sendError(w http.ResponseWriter, err error) {
-	switch {
-	case errors.Is(err, services.ErrInvalidInput) ||
-		errors.Is(err, services.ErrInvalidPassword):
-		http.Error(w, err.Error(), http.StatusBadRequest)
-		return
-	case errors.Is(err, repositories.ErrUserAlreadyExists):
-		http.Error(w, err.Error(), http.StatusConflict)
-		return
-	case errors.Is(err, repositories.ErrUserNotFound):
-		http.Error(w, err.Error(), http.StatusNotFound)
-		return
-	default:
-		http.Error(w, "internal error", http.StatusInternalServerError)
-		return
-	}
 }

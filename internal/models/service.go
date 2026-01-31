@@ -3,13 +3,14 @@ package models
 import "time"
 
 type ServiceProvider struct {
-	ID          int64
-	ProviderID  int64 //UserID role=Provider
-	Name        string
-	Type        string
-	Description string
-	Locale      string
-	CreatedAt   time.Time
+	ID          int64     `json:"id"`
+	ProviderID  int64     `json:"provider_id"`
+	Name        string    `json:"name"`
+	Type        string    `json:"type"`
+	Description string    `json:"description"`
+	Price       float64   `json:"price"`
+	Location    string    `json:"location"`
+	CreatedAt   time.Time `json:"created_at"`
 }
 
 type ServiceFilter struct {

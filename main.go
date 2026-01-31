@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"errors"
+	"fmt"
 	"log"
 	"log/slog"
 	"net/http"
@@ -12,6 +13,7 @@ import (
 
 	"github.com/Aiya594/aitu-ap-FinalProject/internal/config"
 	"github.com/Aiya594/aitu-ap-FinalProject/internal/handlers"
+	"github.com/Aiya594/aitu-ap-FinalProject/internal/middleware"
 	"github.com/Aiya594/aitu-ap-FinalProject/internal/repositories"
 	"github.com/Aiya594/aitu-ap-FinalProject/internal/router"
 	"github.com/Aiya594/aitu-ap-FinalProject/internal/services"
@@ -35,7 +37,9 @@ func main() {
 
 	logger.Info("connecting to database")
 
-	db, err := config.Connect(ctx)
+	cfg := config.NewConfig()
+
+	db, err := cfg.Connect(ctx)
 	if err != nil {
 		log.Fatal(err)
 	}
@@ -49,19 +53,36 @@ func main() {
 
 	logger.Info("Connected to database")
 
+	//repositories
 	userRepo := repositories.NewUserRepo(db, logger)
-	authSvc := services.NewAuthSVCImpl(userRepo, logger)
-	authHandler := handlers.NewAuthHandler(authSvc, logger, ctx)
+	serviceRepo := repositories.NewServiceRepo(db, logger)
+	slotRepo := repositories.NewSlotRepo(db, logger)
+	bookingRepo := repositories.NewBookingRepoPG(db, logger)
 
-	mux := router.Router(authHandler, logger)
+	//services
+	authSvc := services.NewAuthSVCImpl(userRepo, logger, cfg.JwtSecret)
+	serviceSvc := services.NewServiceSVC(serviceRepo)
+	slotSvc := services.NewSlotSVC(slotRepo, serviceRepo)
+	bookingSvc := services.NewBookingSvcImpl(bookingRepo, userRepo, slotSvc, logger)
+
+	//handlers
+	authHandler := handlers.NewAuthHandler(authSvc, logger, ctx)
+	usersHandler := handlers.NewUserHandler(userRepo, logger)
+	serviceHandler := handlers.NewServiceHandler(serviceSvc)
+	slotHandler := handlers.NewSlotHandler(slotSvc)
+	bookingHandler := handlers.NewBookingHandler(bookingSvc, logger)
+
+	//router
+	mux := router.Router(authHandler, usersHandler, serviceHandler, slotHandler, bookingHandler, cfg.JwtSecret, logger)
 
 	server := &http.Server{
-		Addr:    ":" + "8080",
-		Handler: mux,
+		Addr:    ":" + cfg.Port,
+		Handler: middleware.WithCORS(mux),
 	}
 
+	url := fmt.Sprintf("http://%s:%s/", cfg.Host, cfg.Port)
 	go func() {
-		logger.Info("starting server", "port", "8080")
+		logger.Info("starting server", "port", cfg.Port, "url", url)
 		if err := server.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
 			logger.Error("server failed", "error", err)
 		}

@@ -1,0 +1,12 @@
+package services
+
+import "errors"
+
+var (
+	ErrInvalidInput      = errors.New("invalid input")
+	ErrInvalidPassword   = errors.New("invalid password")
+	ErrSlotMismatch      = errors.New("slot does not belong to service")
+	ErrSlotNotAvailable  = errors.New("slot not available")
+	ErrInvalidTransition = errors.New("invalid status transition")
+	ErrForbidden         = errors.New("forbidden")
+)
