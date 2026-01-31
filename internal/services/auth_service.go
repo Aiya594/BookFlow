@@ -2,7 +2,6 @@ package services
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"log/slog"
 	"net/mail"
@@ -14,11 +13,6 @@ import (
 	"github.com/Aiya594/aitu-ap-FinalProject/internal/repositories"
 	"github.com/golang-jwt/jwt/v5"
 	"golang.org/x/crypto/bcrypt"
-)
-
-var (
-	ErrInvalidInput    = errors.New("invalid input")
-	ErrInvalidPassword = errors.New("invalid password")
 )
 
 type AuthSVC interface {
@@ -37,7 +31,7 @@ type RegisterInputs struct {
 	Email     string      `json:"email"`
 	Password  string      `json:"password"`
 	Role      models.Role `json:"role"`
-	Lang      string      `json:"lang"`
+	Lang      string      `json:"language"`
 	CreatedAt time.Time   `json:"created_at"`
 }
 

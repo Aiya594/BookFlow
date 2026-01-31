@@ -8,8 +8,6 @@ import (
 	"github.com/Aiya594/aitu-ap-FinalProject/internal/repositories"
 )
 
-var ErrForbidden = errors.New("forbidden")
-
 type ServiceSVC interface {
 	Create(ctx context.Context, providerID int64, in CreateServiceInput) (*models.ServiceProvider, error)
 	List(ctx context.Context, f *models.ServiceFilter) ([]*models.ServiceProvider, error)
