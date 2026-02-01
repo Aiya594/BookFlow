@@ -17,6 +17,7 @@ import (
 	"github.com/Aiya594/aitu-ap-FinalProject/internal/repositories"
 	"github.com/Aiya594/aitu-ap-FinalProject/internal/router"
 	"github.com/Aiya594/aitu-ap-FinalProject/internal/services"
+	"github.com/Aiya594/aitu-ap-FinalProject/internal/workers"
 	"github.com/joho/godotenv"
 	_ "github.com/lib/pq"
 )
@@ -58,6 +59,9 @@ func main() {
 	serviceRepo := repositories.NewServiceRepo(db, logger)
 	slotRepo := repositories.NewSlotRepo(db, logger)
 	bookingRepo := repositories.NewBookingRepoPG(db, logger)
+
+	// Background worker: periodically cancel expired pending bookings.
+	workers.StartBookingCleanup(ctx, bookingRepo, cfg.BookingCleanupInterval, cfg.BookingPendingTTL, logger)
 
 	//services
 	authSvc := services.NewAuthSVCImpl(userRepo, logger, cfg.JwtSecret)
