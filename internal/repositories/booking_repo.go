@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"time"
 
 	"github.com/Aiya594/aitu-ap-FinalProject/internal/models"
 )
@@ -22,6 +23,10 @@ type BookingRepo interface {
 
 	ProviderOwnsBooking(ctx context.Context, providerID, bookingID int64) (bool, error)
 	ProviderOwnsServiceSlot(ctx context.Context, providerID, serviceID, slotID int64) (bool, error)
+
+	// Background processing: cancel stale pending bookings and unlock their slots.
+	// Returns number of cancelled bookings.
+	CancelExpiredPending(ctx context.Context, olderThan time.Duration) (int64, error)
 }
 
 type BookingRepoImpl struct {
@@ -282,4 +287,50 @@ func (r *BookingRepoImpl) ProviderOwnsServiceSlot(ctx context.Context, providerI
 		return false, fmt.Errorf("failed checking service/slot ownership: %w", err)
 	}
 	return exists, nil
+}
+
+// CancelExpiredPending cancels bookings with status=pending older than (now - olderThan)
+// and unlocks their slots.
+//
+// Note: this relies on `bookings.created_at` existing in DB (usually DEFAULT now()).
+// If your schema doesn't have it yet, add a migration:
+//
+//	ALTER TABLE bookings ADD COLUMN created_at TIMESTAMPTZ NOT NULL DEFAULT now();
+func (r *BookingRepoImpl) CancelExpiredPending(ctx context.Context, olderThan time.Duration) (int64, error) {
+	log := r.logger.With(
+		"layer", "repo",
+		"op", "booking.cancel_expired_pending",
+		"older_than", olderThan.String(),
+	)
+
+	// One round-trip: update bookings and unlock corresponding slots.
+	// We use a CTE to return slot_ids of updated bookings.
+	res, err := r.db.ExecContext(ctx, `
+		WITH expired AS (
+			UPDATE bookings
+			SET status = $1
+			WHERE status = $2
+			  AND created_at < (now() - $3::interval)
+			RETURNING slot_id
+		)
+		UPDATE slots
+		SET is_available = true
+		WHERE id IN (SELECT slot_id FROM expired)
+	`, string(models.Cancelled), string(models.Pending), fmt.Sprintf("%f seconds", olderThan.Seconds()))
+	if err != nil {
+		log.Error("cleanup query failed", "err", err)
+		return 0, err
+	}
+
+	aff, err := res.RowsAffected()
+	if err != nil {
+		// RowsAffected() for UPDATE should be supported, but be defensive.
+		log.Warn("rows affected unknown", "err", err)
+		return 0, nil
+	}
+
+	if aff > 0 {
+		log.Info("expired pending bookings cancelled", "count", aff)
+	}
+	return aff, nil
 }

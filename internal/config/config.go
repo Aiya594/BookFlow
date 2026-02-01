@@ -15,15 +15,36 @@ type Config struct {
 	Host      string
 	ConnStrDB string
 	JwtSecret string
+
+	// Background processing settings.
+	BookingCleanupInterval time.Duration
+	BookingPendingTTL      time.Duration
 }
 
 func NewConfig() *Config {
+	cleanupInterval := getDurationEnv("BOOKING_CLEANUP_INTERVAL", 1*time.Minute)
+	pendingTTL := getDurationEnv("BOOKING_PENDING_TTL", 15*time.Minute)
+
 	return &Config{
-		Port:      os.Getenv("PORT"),
-		Host:      os.Getenv("HOST"),
-		ConnStrDB: os.Getenv("DATABASE_URL"),
-		JwtSecret: os.Getenv("JWT_SECRET"),
+		Port:                   os.Getenv("PORT"),
+		Host:                   os.Getenv("HOST"),
+		ConnStrDB:              os.Getenv("DATABASE_URL"),
+		JwtSecret:              os.Getenv("JWT_SECRET"),
+		BookingCleanupInterval: cleanupInterval,
+		BookingPendingTTL:      pendingTTL,
 	}
+}
+
+func getDurationEnv(key string, fallback time.Duration) time.Duration {
+	val := os.Getenv(key)
+	if val == "" {
+		return fallback
+	}
+	d, err := time.ParseDuration(val)
+	if err != nil {
+		return fallback
+	}
+	return d
 }
 
 func (c *Config) Connect(ctx context.Context) (*sql.DB, error) {

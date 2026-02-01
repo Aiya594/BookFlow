@@ -3,7 +3,7 @@ package models
 type BookStatus string
 
 const (
-	Pending   BookStatus = "Pending"
-	Confirmed BookStatus = "Confirmed"
-	Cancelled BookStatus = "Cancelled"
+	Pending   BookStatus = "pending"
+	Confirmed BookStatus = "confirmed"
+	Cancelled BookStatus = "cancelled"
 )
