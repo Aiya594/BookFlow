@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/Aiya594/aitu-ap-FinalProject/internal/models"
+	"github.com/lib/pq"
 )
 
 type SlotsRepo interface {
@@ -32,15 +33,11 @@ func NewSlotRepo(db *sql.DB, logger *slog.Logger) *SlotRepoImpl {
 }
 
 func (r *SlotRepoImpl) Create(ctx context.Context, serviceID int64, slot *models.Slot) error {
-	const q = `
-		INSERT INTO slots (service_id, date, start_time, end_time, is_available)
-		VALUES ($1, $2, $3, $4, $5)
-		RETURNING id
-	`
 	if slot == nil {
 		return fmt.Errorf("create slot: %w", errors.New("nil slot"))
 	}
 
+	// normalize date (stored as YYYY-MM-DD 00:00:00 UTC)
 	d := slot.Date
 	if d.IsZero() && !slot.StartTime.IsZero() {
 		d = slot.StartTime
@@ -50,7 +47,21 @@ func (r *SlotRepoImpl) Create(ctx context.Context, serviceID int64, slot *models
 	}
 	dateOnly := time.Date(d.Year(), d.Month(), d.Day(), 0, 0, 0, 0, time.UTC)
 
-	err := r.db.QueryRowContext(ctx, q,
+	// app-level check (nice 409) — DB constraint still required to prevent races
+	exists, err := r.existsSameStart(ctx, serviceID, slot.StartTime)
+	if err != nil {
+		return fmt.Errorf("check duplicate slot: %w", err)
+	}
+	if exists {
+		return ErrSlotDuplicateStart
+	}
+
+	const q = `
+		INSERT INTO slots (service_id, date, start_time, end_time, is_available)
+		VALUES ($1, $2, $3, $4, $5)
+		RETURNING id
+	`
+	err = r.db.QueryRowContext(ctx, q,
 		serviceID,
 		dateOnly,
 		slot.StartTime,
@@ -58,6 +69,10 @@ func (r *SlotRepoImpl) Create(ctx context.Context, serviceID int64, slot *models
 		slot.IsAvailable,
 	).Scan(&slot.ID)
 	if err != nil {
+		// protect against concurrent requests (unique constraint violation)
+		if isUniqueViolation(err) {
+			return ErrSlotDuplicateStart
+		}
 		r.logger.Error("create slot failed", "error", err)
 		return fmt.Errorf("create slot: %w", err)
 	}
@@ -140,6 +155,9 @@ func (r *SlotRepoImpl) Update(ctx context.Context, id int64, slot *models.Slot) 
 
 	res, err := r.db.ExecContext(ctx, q, dateOnly, slot.StartTime, slot.EndTime, slot.IsAvailable, id)
 	if err != nil {
+		if isUniqueViolation(err) {
+			return ErrSlotDuplicateStart
+		}
 		return fmt.Errorf("update slot: %w", err)
 	}
 	aff, _ := res.RowsAffected()
@@ -179,4 +197,21 @@ func (r *SlotRepoImpl) Delete(ctx context.Context, id int64) error {
 		return ErrSlotLocked
 	}
 	return nil
+}
+
+func (r *SlotRepoImpl) existsSameStart(ctx context.Context, serviceID int64, start time.Time) (bool, error) {
+	const q = `SELECT EXISTS (
+		SELECT 1 FROM slots
+		WHERE service_id = $1 AND start_time = $2
+	)`
+	var ok bool
+	if err := r.db.QueryRowContext(ctx, q, serviceID, start).Scan(&ok); err != nil {
+		return false, err
+	}
+	return ok, nil
+}
+
+func isUniqueViolation(err error) bool {
+	var pqErr *pq.Error
+	return errors.As(err, &pqErr) && pqErr.Code == "23505"
 }

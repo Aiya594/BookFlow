@@ -2,7 +2,6 @@ package services
 
 import (
 	"context"
-	"errors"
 
 	"github.com/Aiya594/aitu-ap-FinalProject/internal/models"
 	"github.com/Aiya594/aitu-ap-FinalProject/internal/repositories"
