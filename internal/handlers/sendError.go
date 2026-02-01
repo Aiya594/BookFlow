@@ -16,6 +16,7 @@ func sendError(w http.ResponseWriter, err error) {
 		return
 	case errors.Is(err, repositories.ErrUserAlreadyExists) ||
 		errors.Is(err, repositories.ErrSlotLocked) ||
+		errors.Is(err, repositories.ErrSlotDuplicateStart) ||
 		errors.Is(err, services.ErrSlotNotAvailable) ||
 		errors.Is(err, services.ErrSlotMismatch):
 		http.Error(w, err.Error(), http.StatusConflict)
