@@ -33,6 +33,15 @@ func Router(auth *handlers.AuthHandler, users *handlers.UserHandler, services *h
 			middleware.Chain(http.HandlerFunc(users.Me), authMW),
 		),
 	)
+	// logout - user must be authenticated
+	mux.Handle("/api/v1/auth/logout",
+		middleware.Method(http.MethodPost)(
+			middleware.Chain(
+				http.HandlerFunc(auth.Logout),
+				authMW,
+			),
+		),
+	)
 
 	//SERVICES
 	//protected (for provider only)

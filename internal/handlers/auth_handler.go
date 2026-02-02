@@ -64,9 +64,6 @@ func (h *AuthHandler) Register(w http.ResponseWriter, r *http.Request) {
 
 // Login POST /api/auth/login
 func (h *AuthHandler) Login(w http.ResponseWriter, r *http.Request) {
-	//email := r.URL.Query().Get("email")
-	//password := r.URL.Query().Get("password")
-
 	var req struct {
 		Email    string `json:"email"`
 		Password string `json:"password"`
@@ -97,5 +94,19 @@ func (h *AuthHandler) Login(w http.ResponseWriter, r *http.Request) {
 		sendError(w, err)
 		return
 	}
+}
 
+// POST /api/auth/logout
+func (h *AuthHandler) Logout(w http.ResponseWriter, r *http.Request) {
+
+	http.SetCookie(w, &http.Cookie{
+		Name:     "access_token",
+		Value:    "",
+		Path:     "/",
+		MaxAge:   -1,
+		HttpOnly: true,
+		SameSite: http.SameSiteLaxMode,
+	})
+
+	w.WriteHeader(http.StatusNoContent)
 }
