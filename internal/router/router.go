@@ -178,6 +178,16 @@ func Router(auth *handlers.AuthHandler, users *handlers.UserHandler, services *h
 			),
 		),
 	)
+	// POST /api/v1/bookings/{id}/confirm
+	mux.Handle("/api/v1/bookings/{id}/confirm",
+		middleware.Method(http.MethodPost)(
+			middleware.Chain(
+				http.HandlerFunc(bookings.Confirm),
+				authMW,
+				clientOnly,
+			),
+		),
+	)
 
 	// PROVIDER ONLY
 	mux.HandleFunc("/api/v1/provider/bookings", func(w http.ResponseWriter, r *http.Request) {

@@ -182,3 +182,31 @@ func (h *BookingHandler) CreateForClient(w http.ResponseWriter, r *http.Request)
 	w.WriteHeader(http.StatusCreated)
 	_ = json.NewEncoder(w).Encode(booking)
 }
+
+func (h *BookingHandler) Confirm(w http.ResponseWriter, r *http.Request) {
+	clientID, ok := middleware.UserIDFromContext(r.Context())
+	if !ok || clientID <= 0 {
+		http.Error(w, "unauthorized", http.StatusUnauthorized)
+		return
+	}
+
+	idStr := r.PathValue("id") // Go 1.22+ mux pattern {id}
+	bookingID, err := strconv.ParseInt(idStr, 10, 64)
+	if err != nil || bookingID <= 0 {
+		http.Error(w, "invalid booking id", http.StatusBadRequest)
+		return
+	}
+
+	b, err := h.svc.ConfirmBooking(r.Context(), clientID, bookingID)
+	if err != nil {
+		sendError(w, err)
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	err = json.NewEncoder(w).Encode(b)
+	if err != nil {
+		sendError(w, err)
+		return
+	}
+}

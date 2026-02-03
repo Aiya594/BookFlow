@@ -3,6 +3,7 @@ package services
 import (
 	"context"
 	"errors"
+	"fmt"
 	"log/slog"
 	"time"
 
@@ -17,6 +18,8 @@ type BookingSVC interface {
 	GetForProvider(ctx context.Context, providerID int64) ([]*models.Booking, error)
 	CreateForClientByEmail(ctx context.Context, providerID int64, serviceID int64, slotID int64, clientEmail string) (*models.Booking, error)
 	UpdateStatus(ctx context.Context, providerID int64, bookingID int64, status models.BookStatus) error
+
+	ConfirmBooking(ctx context.Context, clientID, bookingID int64) (*models.Booking, error)
 }
 
 type BookingSvcImpl struct {
@@ -180,6 +183,52 @@ func (b *BookingSvcImpl) CreateForClientByEmail(ctx context.Context, providerID,
 
 	log.Info("created", "booking_id", booking.ID, "client_id", client.ID, "duration", time.Since(start))
 	return booking, nil
+}
+
+func (b *BookingSvcImpl) ConfirmBooking(ctx context.Context, clientID, bookingID int64) (*models.Booking, error) {
+	start := time.Now()
+	log := b.logger.With(
+		"layer", "svc",
+		"op", "booking.confirm_booking",
+		"client_id", clientID,
+		"booking_id", bookingID,
+	)
+
+	booking, err := b.repo.GetById(ctx, bookingID)
+	if err != nil {
+		log.Error("get booking failed", "err", err)
+		return nil, err
+	}
+
+	// only owner can confirm
+	if booking.UserID != clientID {
+		return nil, ErrForbidden
+	}
+
+	// cannot confirm if already cancelled
+	if booking.Status == models.Cancelled {
+		return nil, fmt.Errorf("booking is canceled: %w", ErrInvalidTransition)
+	}
+
+	// idempotent: already confirmed -> ok
+	if booking.Status == models.Confirmed {
+		return booking, nil
+	}
+
+	if err := b.repo.UpdateStatus(ctx, bookingID, models.Confirmed); err != nil {
+		log.Error("update status failed", "err", err)
+		return nil, err
+	}
+
+	// refresh
+	updated, err := b.repo.GetById(ctx, bookingID)
+	if err != nil {
+		return nil, err
+	}
+
+	log.Info("confirmed", "duration", time.Since(start))
+	return updated, nil
+
 }
 
 func isValidTransition(cur, next models.BookStatus) bool {
