@@ -81,8 +81,8 @@ func (s *ServiceSvcImpl) Create(ctx context.Context, providerID int64, in Create
 	}
 
 	for _, svc := range services {
-		if svc.Name == in.Name {
-			log.Error("failed to create service", "err", err, "duration", time.Since(start))
+		if strings.ToLower(svc.Name) == strings.ToLower(in.Name) {
+			log.Error("failed to create service", "err", ErrDuplicateService, "duration", time.Since(start))
 			return nil, fmt.Errorf("provider already have the same service: %w", ErrDuplicateService)
 		}
 	}
@@ -102,7 +102,7 @@ func (s *ServiceSvcImpl) Create(ctx context.Context, providerID int64, in Create
 	}
 
 	if err := s.repo.CreateService(ctx, m); err != nil {
-		log.Error("repo create failed", "err", err, "duration", time.Since(start))
+		log.Error("repo create failed", "err", err.Error(), "duration", time.Since(start))
 		return nil, err
 	}
 
