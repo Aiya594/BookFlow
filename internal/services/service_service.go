@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"strings"
 	"time"
 
 	"github.com/Aiya594/aitu-ap-FinalProject/internal/models"
@@ -55,15 +56,35 @@ func (s *ServiceSvcImpl) Create(ctx context.Context, providerID int64, in Create
 		"type", in.Type,
 	)
 
-	if providerID <= 0 || in.Name == "" || in.Type == "" || in.Price < 0 {
+	in.Name = strings.TrimSpace(in.Name)
+	in.Description = strings.TrimSpace(in.Description)
+	if providerID <= 0 || in.Name == "" || in.Type == "" || in.Price < 0 || in.Description == "" {
 		log.Info("invalid input", "price", in.Price, "duration", time.Since(start))
 		return nil, ErrInvalidInput
+	}
+
+	if in.Price > 9000000 {
+		log.Info("invalid input", "price", in.Price, "duration", time.Since(start))
+		return nil, fmt.Errorf("price must be 0<price<9000000:%w", ErrInvalidInput)
 	}
 
 	user, err := s.usersRepo.GetByID(ctx, providerID)
 	if err != nil {
 		log.Error("get provider failed", "err", err, "duration", time.Since(start))
 		return nil, fmt.Errorf("failed to get provider by id: %w", err)
+	}
+
+	services, err := s.repo.GetServicesByProviderID(ctx, providerID)
+	if err != nil {
+		log.Error("get services failed", "err", err, "duration", time.Since(start))
+		return nil, fmt.Errorf("failed to get services by provider: %w", err)
+	}
+
+	for _, svc := range services {
+		if strings.EqualFold(svc.Name, in.Name) {
+			log.Error("failed to create service", "err", ErrDuplicateService, "duration", time.Since(start))
+			return nil, fmt.Errorf("provider already have the same service: %w", ErrDuplicateService)
+		}
 	}
 
 	if user.Role != models.Provider {
@@ -81,7 +102,7 @@ func (s *ServiceSvcImpl) Create(ctx context.Context, providerID int64, in Create
 	}
 
 	if err := s.repo.CreateService(ctx, m); err != nil {
-		log.Error("repo create failed", "err", err, "duration", time.Since(start))
+		log.Error("repo create failed", "err", err.Error(), "duration", time.Since(start))
 		return nil, err
 	}
 
@@ -189,9 +210,14 @@ func (s *ServiceSvcImpl) Update(ctx context.Context, providerID int64, id int64,
 		current.Location = *in.Location
 	}
 
-	if current.Name == "" || current.Type == "" || current.Price < 0 {
+	if current.Name == "" || current.Type == "" || current.Price < 0 || current.Description == "" {
 		log.Info("invalid input after patch", "price", current.Price, "duration", time.Since(start))
 		return nil, ErrInvalidInput
+	}
+
+	if current.Price > 9000000 {
+		log.Info("invalid input", "price", current.Price, "duration", time.Since(start))
+		return nil, fmt.Errorf("price must be 0<price<9000000:%w", ErrInvalidInput)
 	}
 
 	if err := s.repo.UpdateService(ctx, id, current); err != nil {

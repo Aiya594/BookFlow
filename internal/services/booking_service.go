@@ -173,7 +173,7 @@ func (b *BookingSvcImpl) CreateForClientByEmail(ctx context.Context, providerID,
 		ServiceID: serviceID,
 		SlotID:    slotID,
 		UserID:    client.ID,
-		Status:    models.Pending,
+		Status:    models.Confirmed,
 	}
 
 	if err := b.repo.Create(ctx, booking); err != nil {

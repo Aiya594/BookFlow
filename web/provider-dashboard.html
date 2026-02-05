@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>BookFlow • Provider dashboard</title>
+    <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+<header class="header">
+    <div class="container nav">
+        <a class="brand" href="services.html">
+            <div class="brand-mark"></div>
+            <div class="brand-title">
+                <span class="name">BookFlow</span>
+                <span class="tag">Provider dashboard</span>
+            </div>
+        </a>
+
+        <div class="nav-actions">
+            <span class="nav-user" data-user>Guest</span>
+
+            <div data-auth-links>
+                <a class="btn btn-outline btn-sm" href="auth.html">Log in</a>
+                <a class="btn btn-primary btn-sm" href="auth.html">Sign up</a>
+            </div>
+
+            <div data-authed-links class="hidden">
+                <a class="btn btn-outline btn-sm" href="services.html">View services</a>
+                <a class="btn btn-outline btn-sm hidden" data-role="client" href="bookings.html">My bookings</a>
+                <a class="btn btn-outline btn-sm hidden" data-role="provider" href="provider-dashboard.html">Dashboard</a>
+                <button class="btn btn-danger btn-sm" data-logout>Logout</button>
+            </div>
+        </div>
+    </div>
+</header>
+
+<main class="container page">
+    <div class="row" style="margin-bottom: 14px;">
+        <div>
+            <span class="kicker">Provider</span>
+            <h2 style="margin-top: 10px;">Dashboard</h2>
+            <p>Manage your service, time slots, and bookings in one place.</p>
+        </div>
+    </div>
+
+    <section class="card">
+        <div class="card-header">
+            <div class="card-title" style="align-items:center;">
+                <h3 style="margin:0;">Workspace</h3>
+                <div class="segmented" id="dashTabs" style="margin-left:auto;">
+                    <button type="button" data-tab="service" class="active">My service</button>
+                    <button type="button" data-tab="slots">Create slot</button>
+                    <button type="button" data-tab="bookings">My bookings</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="card-body">
+            <!-- TAB: MY SERVICE -->
+            <div id="tab-service">
+                <div class="row" style="gap: 10px;">
+                    <div>
+                        <h3 style="margin:0;">My service</h3>
+                        <p class="muted" style="margin:6px 0 0;">Your public service card as clients see it.</p>
+                    </div>
+                    <div style="margin-left:auto; display:flex; gap:10px; flex-wrap:wrap;">
+                        <a class="btn btn-outline btn-sm" href="services.html?mine=1">View in catalog</a>
+                        <button class="btn btn-primary btn-sm" id="goSlotsBtn" type="button">Create a slot</button>
+                    </div>
+                </div>
+                <div class="hr"></div>
+
+                <div id="myServiceBlock"></div>
+
+                <div class="hr"></div>
+                <details>
+                    <summary class="muted">Need to create a new service profile?</summary>
+                    <div style="margin-top: 12px;" class="grid" style="gap: 12px;">
+                        <form class="form" id="createServiceForm">
+                            <div class="grid" style="grid-template-columns: 1fr 1fr; gap: 12px;">
+                                <div class="field">
+                                    <label for="svcName">Name</label>
+                                    <input class="input" id="svcName" placeholder="e.g. Rose Massage" />
+                                    <div class="error" data-err="svcName"></div>
+                                </div>
+                                <div class="field">
+                                    <label for="svcType">Type</label>
+                                    <select class="select" id="svcType">
+                                        <option value="">Select type...</option>
+                                        <option value="beauty">Beauty</option>
+                                        <option value="health">Health</option>
+                                        <option value="education">Education</option>
+                                        <option value="home">Home services</option>
+                                        <option value="other">Other</option>
+                                    </select>
+                                    <div class="error" data-err="svcType"></div>
+                                </div>
+                            </div>
+
+                            <div class="field">
+                                <label for="svcDesc">Short description</label>
+                                <textarea class="textarea" id="svcDesc" maxlength="200" placeholder="What do you offer?"></textarea>
+                                <div class="error" data-err="svcDesc"></div>
+                            </div>
+
+                            <div class="grid" style="grid-template-columns: 1fr 1fr; gap: 12px;">
+                                <div class="field">
+                                    <label for="svcPrice">Average price</label>
+                                    <input class="input" id="svcPrice" type="number" step="0.01" min="0" placeholder="e.g. 25.00" />
+                                    <div class="error" data-err="svcPrice"></div>
+                                </div>
+                                <div class="field">
+                                    <label for="svcLocation">Location</label>
+                                    <input class="input" id="svcLocation" placeholder="City / area" />
+                                    <div class="error" data-err="svcLocation"></div>
+                                </div>
+                            </div>
+
+                            <button class="btn btn-primary" type="submit">Create service</button>
+                        </form>
+                    </div>
+                </details>
+            </div>
+
+            <!-- TAB: CREATE SLOT -->
+            <div id="tab-slots" class="hidden">
+                <div class="row" style="gap: 10px;">
+                    <div>
+                        <h3 style="margin:0;">Create slot</h3>
+                        <p class="muted" style="margin:6px 0 0;">Slots must have start and end time. Clients see only available slots.</p>
+                    </div>
+                </div>
+                <div class="hr"></div>
+
+                <form class="form" id="slotForm">
+                    <div class="grid" style="grid-template-columns: 1fr 1fr; gap: 12px;">
+                        <div class="field">
+                            <label for="slotService">Service</label>
+                            <select class="select" id="slotService"></select>
+                            <div class="error" data-err="slotService"></div>
+                        </div>
+                        <div class="field">
+                            <label for="slotDate">Date</label>
+                            <input class="input" id="slotDate" type="date" />
+                            <div class="error" data-err="slotDate"></div>
+                        </div>
+                    </div>
+
+                    <div class="grid" style="grid-template-columns: 1fr 1fr; gap: 12px;">
+                        <div class="field">
+                            <label for="slotStart">Start time</label>
+                            <input class="input" id="slotStart" type="time" />
+                            <div class="error" data-err="slotStart"></div>
+                        </div>
+                        <div class="field">
+                            <label for="slotEnd">End time</label>
+                            <input class="input" id="slotEnd" type="time" />
+                            <div class="error" data-err="slotEnd"></div>
+                        </div>
+                    </div>
+
+                    <button class="btn btn-primary" type="submit">Create slot</button>
+                </form>
+
+                <div class="hr"></div>
+                <div class="row" style="gap:10px; align-items:center;">
+                    <h3 style="margin:0;">Available slots</h3>
+                    <span class="muted" id="slotsMeta">-</span>
+                    <button class="btn btn-outline btn-sm" id="refreshSlotsBtn" type="button" style="margin-left:auto;">Refresh</button>
+                </div>
+                <div style="margin-top:12px;" id="slotsList"></div>
+            </div>
+
+            <!-- TAB: BOOKINGS -->
+            <div id="tab-bookings" class="hidden">
+                <div class="row" style="gap: 10px;">
+                    <div>
+                        <h3 style="margin:0;">My bookings</h3>
+                        <p class="muted" style="margin:6px 0 0;">Approve or reject requests from clients.</p>
+                    </div>
+                    <button class="btn btn-outline btn-sm" id="refreshBookingsBtn" type="button" style="margin-left:auto;">Refresh</button>
+                </div>
+                <div class="hr"></div>
+                <div id="bookingsList"></div>
+            </div>
+        </div>
+    </section>
+</main>
+
+<script type="module" src="/js/providerDashboard.js"></script>
+</body>
+</html>

@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>BookFlow • My bookings</title>
+    <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+<header class="header">
+    <div class="container nav">
+        <a class="brand" href="services.html">
+            <div class="brand-mark"></div>
+            <div class="brand-title">
+                <span class="name">BookFlow</span>
+                <span class="tag">My bookings</span>
+            </div>
+        </a>
+        <div class="nav-actions">
+            <span class="nav-user" data-user>-</span>
+            <div data-authed-links class="hidden">
+                <a class="btn btn-outline btn-sm" href="services.html">View services</a>
+                <button class="btn btn-danger btn-sm" data-logout>Logout</button>
+            </div>
+        </div>
+    </div>
+</header>
+
+<main class="container page">
+    <span class="kicker">Client</span>
+    <h2>My bookings</h2>
+    <p>Upcoming and past bookings.</p>
+
+    <section class="card">
+        <div class="card-body">
+            <div id="list"></div>
+        </div>
+    </section>
+</main>
+
+<script type="module" src="/js/bookings.js"></script>
+</body>
+</html>

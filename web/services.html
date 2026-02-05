@@ -1,64 +1,136 @@
 <!doctype html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport"
-          content="width=device-width, user-scalable=no, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0">
-    <meta http-equiv="X-UA-Compatible" content="ie=edge">
-    <link rel="stylesheet" href="static/css/styles.css">
-    <title>Services</title>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>BookFlow • Services</title>
+    <link rel="stylesheet" href="/static/styles.css" />
 </head>
 <body>
+<header class="header">
+    <div class="container nav">
+        <a class="brand" href="services.html">
+            <div class="brand-mark"></div>
+            <div class="brand-title">
+                <span class="name">BookFlow</span>
+                <span class="tag">Find and book services</span>
+            </div>
+        </a>
 
-<header>
-    <h1>Booking System</h1>
-    <nav>
-        <a href="index.html">Home</a>
-        <a href="services.html">Services</a>
-        <a href="login.html" class="btn">Login</a>
-        <a href="register.html">Register</a>
-    </nav>
-</header>
+        <div class="nav-actions">
+            <span class="nav-user" data-user>Guest</span>
 
-<div class="container">
-    <h2>Available Services</h2>
-    <p>Browse and book from our selection of services</p>
+            <div data-auth-links>
+                <a class="btn btn-outline btn-sm" href="auth.html">Log in</a>
+                <a class="btn btn-primary btn-sm" href="auth.html">Sign up</a>
+            </div>
 
-    <div style="display:grid; grid-template-columns: repeat(3, 1fr); gap:20px; margin-top:30px;">
-        <div class="card">
-            <h3>Haircut & Styling</h3>
-            <p>$45</p>
-            <p>Duration: 60 minutes</p>
-            <p>Provider: Sarah Johnson</p>
-            <br>
-            <a href="login.html" class="btn">Login to Book</a>
-        </div>
-
-        <div class="card">
-            <h3>Massage Therapy</h3>
-            <p>$80</p>
-            <p>Duration: 90 minutes</p>
-            <p>Provider: Michael Chen</p>
-            <br>
-            <a href="login.html" class="btn">Login to Book</a>
-        </div>
-
-        <div class="card">
-            <h3>Personal Training</h3>
-            <p>$60</p>
-            <p>Duration: 60 minutes</p>
-            <p>Provider: Emily Davis</p>
-            <br>
-            <a href="login.html" class="btn">Login to Book</a>
+            <div data-authed-links class="hidden">
+                <a class="btn btn-outline btn-sm" href="services.html">View services</a>
+                <a class="btn btn-outline btn-sm hidden" data-role="client" href="bookings.html">My bookings</a>
+                <a class="btn btn-outline btn-sm hidden" data-role="provider" href="provider-dashboard.html">Dashboard</a>
+                <button class="btn btn-danger btn-sm" data-logout>Logout</button>
+            </div>
         </div>
     </div>
-</div>
+</header>
 
-<footer>
-    Booking System — University Project, 2026
-</footer>
+<main class="container page">
+    <div class="row" style="margin-bottom:12px;">
+        <div>
+            <span class="kicker">Services catalog</span>
+            <h2 style="margin-top:10px;">View services</h2>
+            <p>Use filters to find exactly what you need.</p>
+        </div>
+    </div>
 
-<script src="js/app.js"></script>
+    <div class="grid" style="grid-template-columns: 360px 1fr; align-items:start;">
+        <!-- Filters -->
+        <aside class="card" id="filtersCard">
+            <div class="card-header">
+                <div class="card-title">
+                    <h3 style="margin:0;">Filters</h3>
+                    <button class="btn btn-ghost btn-sm" id="resetBtn" type="button">Reset</button>
+                </div>
+            </div>
+            <div class="card-body">
+                <form class="form" id="filtersForm">
+                    <div class="field">
+                        <label for="query">Search</label>
+                        <input class="input" id="query" placeholder="e.g. massage, manicure..." />
+                        <div class="hint">Debounced for smooth search.</div>
+                    </div>
 
+                    <div class="field">
+                        <label for="type">Type</label>
+                        <select class="select" id="type">
+                            <option value="">Any</option>
+                            <option value="beauty">Beauty</option>
+                            <option value="health">Health</option>
+                            <option value="education">Education</option>
+                            <option value="home">Home services</option>
+                            <option value="other">Other</option>
+                        </select>
+                    </div>
+
+                    <div class="field">
+                        <label for="location">Location</label>
+                        <input class="input" id="location" placeholder="City / area" />
+                    </div>
+
+                    <div class="field">
+                        <div class="label-row">
+                            <label>Price range</label>
+                            <span class="hint">Average price</span>
+                        </div>
+                        <div class="grid" style="grid-template-columns: 1fr 1fr; gap:10px;">
+                            <input class="input" id="minPrice" type="number" step="0.01" min="0" placeholder="Min" />
+                            <input class="input" id="maxPrice" type="number" step="0.01" min="0" placeholder="Max" />
+                        </div>
+                    </div>
+
+                    <div class="field">
+                        <label for="limit">Results per page</label>
+                        <select class="select" id="limit">
+                            <option value="10">10</option>
+                            <option value="20" selected>20</option>
+                            <option value="50">50</option>
+                        </select>
+                    </div>
+
+                    <button class="btn btn-primary btn-block" type="submit">Apply</button>
+                </form>
+            </div>
+        </aside>
+
+        <!-- Results -->
+        <section class="card">
+            <div class="card-header">
+                <div class="card-title">
+                    <h3 style="margin:0;">Results</h3>
+                    <span class="muted" id="resultsMeta">-</span>
+                </div>
+            </div>
+            <div class="card-body">
+                <div id="results" class="service-list"></div>
+
+                <div class="pager">
+                    <div class="left">
+                        <button class="btn btn-outline btn-sm" id="prevBtn" type="button">Prev</button>
+                        <button class="btn btn-outline btn-sm" id="nextBtn" type="button">Next</button>
+                    </div>
+                    <div class="right">
+                        <span class="muted" id="pageMeta"></span>
+                    </div>
+                </div>
+
+                <div class="hr"></div>
+                <p class="hint">Open a service to see available slots and book instantly.</p>
+            </div>
+        </section>
+    </div>
+</main>
+
+<script type="module" src="/js/services.js"></script>
 </body>
 </html>
