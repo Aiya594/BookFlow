@@ -9,4 +9,5 @@ var (
 	ErrSlotNotAvailable  = errors.New("slot not available")
 	ErrInvalidTransition = errors.New("invalid status transition")
 	ErrForbidden         = errors.New("forbidden")
+	ErrDuplicateService  = errors.New("duplicate service")
 )

@@ -16,12 +16,81 @@ type ServiceRepo interface {
 	GetServices(ctx context.Context, filter *models.ServiceFilter) ([]*models.ServiceProvider, error)
 	GetServiceByID(ctx context.Context, serviceID int64) (*models.ServiceProvider, error)
 	UpdateService(ctx context.Context, id int64, service *models.ServiceProvider) error //PATCH /services/{serviceId}
+	GetServicesByProviderID(ctx context.Context, providerID int64) ([]models.ServiceProvider, error)
 	Delete(ctx context.Context, id int64) error
 }
 
 type ServiceRepoImpl struct {
 	logger *slog.Logger
 	db     *sql.DB
+}
+
+func (r *ServiceRepoImpl) GetServicesByProviderID(ctx context.Context, providerID int64) ([]models.ServiceProvider, error) {
+	const op = "repo.service.get_by_provider_id"
+	rows, err := r.db.QueryContext(ctx, `
+		SELECT
+			id,
+			provider_id,
+			name,
+			type,
+			description,
+			price,
+			location,
+			created_at
+		FROM services
+		WHERE provider_id = $1
+		ORDER BY created_at DESC
+	`, providerID)
+	if err != nil {
+		r.logger.Error("query failed",
+			"op", op,
+			"provider_id", providerID,
+			"err", err,
+		)
+		return nil, err
+	}
+	defer rows.Close()
+
+	services := make([]models.ServiceProvider, 0)
+
+	for rows.Next() {
+		var s models.ServiceProvider
+
+		if err := rows.Scan(
+			&s.ID,
+			&s.ProviderID,
+			&s.Name,
+			&s.Type,
+			&s.Description,
+			&s.Price,
+			&s.Location,
+			&s.CreatedAt,
+		); err != nil {
+			r.logger.Error("scan failed",
+				"op", op,
+				"err", err,
+			)
+			return nil, err
+		}
+
+		services = append(services, s)
+	}
+
+	if err := rows.Err(); err != nil {
+		r.logger.Error("rows error",
+			"op", op,
+			"err", err,
+		)
+		return nil, err
+	}
+
+	r.logger.Info("services fetched",
+		"op", op,
+		"provider_id", providerID,
+		"count", len(services),
+	)
+
+	return services, nil
 }
 
 func NewServiceRepo(db *sql.DB, logger *slog.Logger) *ServiceRepoImpl {
