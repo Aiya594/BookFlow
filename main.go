@@ -66,7 +66,7 @@ func main() {
 	//services
 	authSvc := services.NewAuthSVCImpl(userRepo, logger, cfg.JwtSecret)
 	serviceSvc := services.NewServiceSVC(serviceRepo, logger, userRepo)
-	slotSvc := services.NewSlotSVC(slotRepo, serviceRepo)
+	slotSvc := services.NewSlotSVC(slotRepo, serviceRepo, logger)
 	bookingSvc := services.NewBookingSvcImpl(bookingRepo, userRepo, slotSvc, logger)
 
 	//handlers
