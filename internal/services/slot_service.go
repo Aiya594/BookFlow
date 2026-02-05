@@ -24,8 +24,8 @@ type SlotSvcImpl struct {
 	logger   *slog.Logger
 }
 
-func NewSlotSVC(slots repositories.SlotsRepo, services repositories.ServiceRepo, logger slog.Logger) *SlotSvcImpl {
-	return &SlotSvcImpl{slots: slots, services: services, logger: &logger}
+func NewSlotSVC(slots repositories.SlotsRepo, services repositories.ServiceRepo, logger *slog.Logger) *SlotSvcImpl {
+	return &SlotSvcImpl{slots: slots, services: services, logger: logger}
 }
 
 type CreateSlotInput struct {

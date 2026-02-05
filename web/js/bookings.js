@@ -32,7 +32,7 @@ async function load() {
             <div class="card-body">
               <div class="row">
                 <div>
-                  <h3 style="margin:0;">Booking #${b.id}</h3>
+                  <h3 style="margin:0;">Booking #${b.id ?? b.ID ?? b.Id}</h3>
                   <p class="muted" style="margin:6px 0 0;">
                     ServiceID: ${b.service_id ?? b.serviceId ?? b.ServiceID} • SlotID: ${b.slot_id ?? b.slotId ?? b.SlotID}
                   </p>
