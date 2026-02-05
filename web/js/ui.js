@@ -12,12 +12,12 @@ export function setText(el, text) {
 }
 
 export function fmtMoney(v) {
-  if (v === null || v === undefined || Number.isNaN(Number(v))) return "—";
+  if (v === null || v === undefined || Number.isNaN(Number(v))) return "-";
   return `${Number(v).toFixed(2)}`;
 }
 
 export function fmtDateTime(iso) {
-  if (!iso) return "—";
+  if (!iso) return "-";
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return iso;
   return d.toLocaleString(undefined, {

@@ -81,7 +81,7 @@ func (s *ServiceSvcImpl) Create(ctx context.Context, providerID int64, in Create
 	}
 
 	for _, svc := range services {
-		if strings.ToLower(svc.Name) == strings.ToLower(in.Name) {
+		if strings.EqualFold(svc.Name, in.Name) {
 			log.Error("failed to create service", "err", ErrDuplicateService, "duration", time.Since(start))
 			return nil, fmt.Errorf("provider already have the same service: %w", ErrDuplicateService)
 		}

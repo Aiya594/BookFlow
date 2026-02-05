@@ -147,8 +147,8 @@ function renderList(items) {
       // Be resilient to backend field casing.
       const id = s.id ?? s.ID;
       const name = escapeHtml(s.name ?? s.Name ?? "Untitled service");
-      const type = escapeHtml(s.type ?? s.Type ?? "—");
-      const location = escapeHtml(s.location ?? s.Location ?? "—");
+      const type = escapeHtml(s.type ?? s.Type ?? "-");
+      const location = escapeHtml(s.location ?? s.Location ?? "-");
       const desc = escapeHtml(s.description ?? s.Description ?? "");
       const price = fmtMoney(s.price ?? s.Price);
 

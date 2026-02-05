@@ -24,7 +24,7 @@ export async function initHeader() {
   authLinks?.classList.add("hidden");
   authedLinks?.classList.remove("hidden");
 
-  const display = `${me.name || "User"} • ${me.role || "—"}`;
+  const display = `${me.name || "User"} • ${me.role || "-"}`;
   setText(userEl, display);
 
   // role-based nav

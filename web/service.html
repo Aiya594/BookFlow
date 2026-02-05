@@ -26,7 +26,7 @@
             </div>
 
             <div data-authed-links class="hidden">
-                <a class="btn btn-outline btn-sm" href="services.html">Browse</a>
+                <a class="btn btn-outline btn-sm" href="services.html">View services</a>
                 <a class="btn btn-outline btn-sm hidden" data-role="client" href="bookings.html">My bookings</a>
                 <a class="btn btn-outline btn-sm hidden" data-role="provider" href="provider-dashboard.html">Dashboard</a>
                 <button class="btn btn-danger btn-sm" data-logout>Logout</button>
@@ -36,23 +36,23 @@
 </header>
 
 <main class="container page">
-    <a class="btn btn-ghost btn-sm" href="services.html">← Back to catalog</a>
+    <a class="btn btn-ghost btn-sm" href="services.html"><- Back to catalog</a>
 
     <div class="grid" style="grid-template-columns: 1.2fr 0.8fr; align-items:start; margin-top:12px;">
         <section class="card">
             <div class="card-header">
                 <div class="card-title">
                     <div>
-                        <span class="kicker" id="typeBadge">—</span>
+                        <span class="kicker" id="typeBadge">-</span>
                         <h2 id="serviceName" style="margin-top:10px;">Loading…</h2>
-                        <p id="serviceMeta">—</p>
+                        <p id="serviceMeta">-</p>
                     </div>
                     <a class="btn btn-outline btn-sm" id="providerLink" href="#" style="align-self:flex-start;">More from provider</a>
                 </div>
             </div>
             <div class="card-body">
                 <h3>Description</h3>
-                <p id="serviceDesc">—</p>
+                <p id="serviceDesc">-</p>
 
                 <div class="hr"></div>
 
@@ -62,7 +62,7 @@
         </section>
 
         <aside class="card">
-            <div class="card-header">
+            <div class="card-header" data-role="client" >
                 <h3 style="margin:0;">Book a slot</h3>
             </div>
             <div class="card-body">
@@ -95,7 +95,6 @@
 
                     <div class="hr"></div>
                     <div id="providerSlots" class="slot-grid"></div>
-                    <p class="hint">You can delete a slot if it was created by mistake.</p>
                 </div>
             </div>
         </aside>

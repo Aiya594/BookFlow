@@ -38,8 +38,6 @@ func NewBookingRepoPG(db *sql.DB, logger *slog.Logger) *BookingRepoImpl {
 	return &BookingRepoImpl{db: db, logger: logger}
 }
 
-// repositories/booking_repo.go
-
 func (r *BookingRepoImpl) Create(ctx context.Context, b *models.Booking) error {
 	log := r.logger.With(
 		"layer", "repo",
@@ -78,7 +76,6 @@ func (r *BookingRepoImpl) Create(ctx context.Context, b *models.Booking) error {
 
 	aff, _ := res.RowsAffected()
 	if aff == 0 {
-		// это не “error” уровня инфраструктуры — это ожидаемый конфликт (слот уже занят)
 		log.Warn("slot is already locked/unavailable", "err", ErrSlotLocked)
 		return fmt.Errorf("failed to book the slot %d: %w", b.SlotID, ErrSlotLocked)
 	}
@@ -88,7 +85,6 @@ func (r *BookingRepoImpl) Create(ctx context.Context, b *models.Booking) error {
 		return err
 	}
 
-	// обычно это можно не логировать, но иногда полезно:
 	log.Info("booking created", "booking_id", b.ID)
 	return nil
 }
@@ -208,8 +204,6 @@ func (r *BookingRepoImpl) UpdateStatus(ctx context.Context, id int64, status mod
 
 	var slotID int64
 
-	// ВАЖНО: ты делал `SELECT slot_id, status ...` но Scan только в slotID.
-	// Исправь: читаем и slot_id, и old status.
 	var oldStatus string
 	err = tx.QueryRowContext(ctx, `
        SELECT slot_id, status
@@ -289,13 +283,6 @@ func (r *BookingRepoImpl) ProviderOwnsServiceSlot(ctx context.Context, providerI
 	return exists, nil
 }
 
-// CancelExpiredPending cancels bookings with status=pending older than (now - olderThan)
-// and unlocks their slots.
-//
-// Note: this relies on `bookings.created_at` existing in DB (usually DEFAULT now()).
-// If your schema doesn't have it yet, add a migration:
-//
-//	ALTER TABLE bookings ADD COLUMN created_at TIMESTAMPTZ NOT NULL DEFAULT now();
 func (r *BookingRepoImpl) CancelExpiredPending(ctx context.Context, olderThan time.Duration) (int64, error) {
 	log := r.logger.With(
 		"layer", "repo",
@@ -303,8 +290,6 @@ func (r *BookingRepoImpl) CancelExpiredPending(ctx context.Context, olderThan ti
 		"older_than", olderThan.String(),
 	)
 
-	// One round-trip: update bookings and unlock corresponding slots.
-	// We use a CTE to return slot_ids of updated bookings.
 	res, err := r.db.ExecContext(ctx, `
 		WITH expired AS (
 			UPDATE bookings
@@ -324,7 +309,6 @@ func (r *BookingRepoImpl) CancelExpiredPending(ctx context.Context, olderThan ti
 
 	aff, err := res.RowsAffected()
 	if err != nil {
-		// RowsAffected() for UPDATE should be supported, but be defensive.
 		log.Warn("rows affected unknown", "err", err)
 		return 0, nil
 	}

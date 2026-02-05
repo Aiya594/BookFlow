@@ -51,10 +51,10 @@ async function load() {
 
 function renderService(s) {
   serviceName.textContent = s.name || s.Name || "Untitled service";
-  typeBadge.textContent = s.type || s.Type || "—";
+  typeBadge.textContent = s.type || s.Type || "-";
   serviceDesc.textContent = s.description || s.Description || "No description provided.";
 
-  const loc = s.location || s.Location || "—";
+  const loc = s.location || s.Location || "-";
   const price = fmtMoney(s.price ?? s.Price);
   serviceMeta.textContent = `Location: ${loc} • Avg price: ${price}`;
 
@@ -96,7 +96,7 @@ function renderClientSlots(slotsResp) {
       return `
       <div class="slot" data-slot-id="${slotId}">
         <div class="time">
-          <strong>${start} — ${end}</strong>
+          <strong>${start} - ${end}</strong>
           <span>${date}</span>
         </div>
         <button class="btn btn-outline btn-sm" type="button">Select</button>
@@ -139,7 +139,7 @@ function renderProviderSlots(slotsResp) {
       return `
       <div class="slot" data-slot-id="${slotId}">
         <div class="time">
-          <strong>${start} — ${end}</strong>
+          <strong>${start} - ${end}</strong>
           <span class="muted">Slot #${slotId}</span>
         </div>
         <button class="btn btn-danger btn-sm" type="button" data-del>Delete</button>
@@ -167,39 +167,6 @@ function renderProviderSlots(slotsResp) {
     });
   });
 }
-
-// bookingForm?.addEventListener("submit", async (e) => {
-//   e.preventDefault();
-//
-//   if (!me) {
-//     const returnTo = encodeURIComponent(`service.html?id=${id}`);
-//     location.href = `/auth.html?returnTo=${returnTo}`;
-//     return;
-//   }
-//
-//   if (me.role !== "client") {
-//     toast("error", "Not allowed", "Only clients can book slots.");
-//     return;
-//   }
-//
-//   if (!selectedSlotId) {
-//     toast("error", "Select a slot", "Please choose a free slot first.");
-//     return;
-//   }
-//
-//   try {
-//     await createBooking(id, selectedSlotId);
-//     toast("success", "Booking confirmed", "Your slot has been booked.");
-//     selectedSlotId = null;
-//     selectedSlot.value = "";
-//
-//     const refreshed = await listSlots(id);
-//     renderClientSlots(refreshed);
-//     renderProviderSlots(refreshed);
-//   } catch (err) {
-//     toast("error", "Booking failed", err.message || "Try again.");
-//   }
-// });
 
 bookingForm?.addEventListener("submit", async (e) => {
     e.preventDefault();

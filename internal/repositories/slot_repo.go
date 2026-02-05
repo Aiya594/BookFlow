@@ -47,7 +47,6 @@ func (r *SlotRepoImpl) Create(ctx context.Context, serviceID int64, slot *models
 	}
 	dateOnly := time.Date(d.Year(), d.Month(), d.Day(), 0, 0, 0, 0, time.UTC)
 
-	// app-level check (nice 409) — DB constraint still required to prevent races
 	exists, err := r.existsSameStart(ctx, serviceID, slot.StartTime)
 	if err != nil {
 		return fmt.Errorf("check duplicate slot: %w", err)
