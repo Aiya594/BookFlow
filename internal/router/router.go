@@ -39,6 +39,7 @@ func Router(auth *handlers.AuthHandler, users *handlers.UserHandler, services *h
 
 	//for private api
 	authMW := middleware.AuthJWT(jwtSecret, logger)
+	adminOnly := middleware.RequireRole("admin")
 	//to get user profile for frontend
 	mux.Handle("/api/v1/users/me",
 		middleware.Method(http.MethodGet)(
@@ -54,6 +55,39 @@ func Router(auth *handlers.AuthHandler, users *handlers.UserHandler, services *h
 			),
 		),
 	)
+
+	// ADMIN
+	mux.HandleFunc("/api/v1/admin/users", func(w http.ResponseWriter, r *http.Request) {
+		switch r.Method {
+		case http.MethodGet:
+			h := middleware.Chain(
+				http.HandlerFunc(users.AdminList),
+				authMW,
+				adminOnly,
+			)
+			h.ServeHTTP(w, r)
+			return
+		default:
+			http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+			return
+		}
+	})
+
+	mux.HandleFunc("/api/v1/admin/users/{id}", func(w http.ResponseWriter, r *http.Request) {
+		switch r.Method {
+		case http.MethodDelete:
+			h := middleware.Chain(
+				http.HandlerFunc(users.AdminDelete),
+				authMW,
+				adminOnly,
+			)
+			h.ServeHTTP(w, r)
+			return
+		default:
+			http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+			return
+		}
+	})
 
 	//SERVICES
 	//protected (for provider only)

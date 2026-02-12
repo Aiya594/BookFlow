@@ -16,6 +16,7 @@ import (
 	"github.com/Aiya594/aitu-ap-FinalProject/internal/middleware"
 	"github.com/Aiya594/aitu-ap-FinalProject/internal/repositories"
 	"github.com/Aiya594/aitu-ap-FinalProject/internal/router"
+	"github.com/Aiya594/aitu-ap-FinalProject/internal/seeds"
 	"github.com/Aiya594/aitu-ap-FinalProject/internal/services"
 	"github.com/Aiya594/aitu-ap-FinalProject/internal/workers"
 	"github.com/joho/godotenv"
@@ -59,6 +60,10 @@ func main() {
 	serviceRepo := repositories.NewServiceRepo(db, logger)
 	slotRepo := repositories.NewSlotRepo(db, logger)
 	bookingRepo := repositories.NewBookingRepoPG(db, logger)
+
+	if err := seeds.SeedStaticAdmin(ctx, db, userRepo, logger); err != nil {
+		logger.Error("failed to seed static admin", "error", err)
+	}
 
 	// Background worker: periodically cancel expired pending bookings.
 	workers.StartBookingCleanup(ctx, bookingRepo, cfg.BookingCleanupInterval, cfg.BookingPendingTTL, logger)

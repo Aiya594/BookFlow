@@ -3,6 +3,7 @@ package repositories
 import "errors"
 
 var (
+	ErrInvalidInput      = errors.New("invalid input")
 	ErrUserAlreadyExists = errors.New("user already exists")
 	ErrNotFound          = errors.New("not found")
 	// slot cannot be updated/deleted because it already has a confirmed booking

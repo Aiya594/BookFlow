@@ -20,6 +20,9 @@ type UserRepo interface {
 
 	SetEmailVerification(ctx context.Context, userID int64, codeHash string, expiresAt time.Time) error
 	MarkEmailVerified(ctx context.Context, userID int64) error
+
+	List(ctx context.Context, search string, limit, offset int) ([]*models.User, error)
+	DeleteByID(ctx context.Context, id int64) error
 }
 
 type UserRepoImpl struct {
@@ -148,6 +151,66 @@ func (u *UserRepoImpl) MarkEmailVerified(ctx context.Context, userID int64) erro
 	if err != nil {
 		u.logger.Debug("failed to mark email verified", "error", err)
 		return fmt.Errorf("failed to mark email verified: %w", err)
+	}
+	rows, _ := res.RowsAffected()
+	if rows == 0 {
+		return ErrNotFound
+	}
+	return nil
+}
+
+// List returns users for the admin panel. If search is not empty it matches name/email.
+func (u *UserRepoImpl) List(ctx context.Context, search string, limit, offset int) ([]*models.User, error) {
+	if limit <= 0 {
+		limit = 50
+	}
+	if limit > 200 {
+		limit = 200
+	}
+	if offset < 0 {
+		offset = 0
+	}
+
+	base := `SELECT id, name, email, role, language, email_verified FROM users`
+	args := []any{}
+	where := ""
+	if search != "" {
+		where = ` WHERE (name ILIKE $1 OR email ILIKE $1)`
+		args = append(args, "%"+search+"%")
+	}
+
+	q := base + where + fmt.Sprintf(` ORDER BY id DESC LIMIT $%d OFFSET $%d`, len(args)+1, len(args)+2)
+	args = append(args, limit, offset)
+
+	rows, err := u.db.QueryContext(ctx, q, args...)
+	if err != nil {
+		u.logger.Debug("failed to list users", "error", err)
+		return nil, fmt.Errorf("failed to list users: %w", err)
+	}
+	defer rows.Close()
+
+	var out []*models.User
+	for rows.Next() {
+		usr := &models.User{}
+		if err := rows.Scan(&usr.ID, &usr.Name, &usr.Email, &usr.Role, &usr.Lang, &usr.EmailVerified); err != nil {
+			return nil, fmt.Errorf("failed to scan user: %w", err)
+		}
+		out = append(out, usr)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("failed to list users: %w", err)
+	}
+	return out, nil
+}
+
+func (u *UserRepoImpl) DeleteByID(ctx context.Context, id int64) error {
+	if id <= 0 {
+		return ErrInvalidInput
+	}
+	res, err := u.db.ExecContext(ctx, `DELETE FROM users WHERE id = $1`, id)
+	if err != nil {
+		u.logger.Debug("failed to delete user", "error", err)
+		return fmt.Errorf("failed to delete user: %w", err)
 	}
 	rows, _ := res.RowsAffected()
 	if rows == 0 {

@@ -110,7 +110,8 @@ func RequireRole(role string) func(http.Handler) http.Handler {
 				http.Error(w, "missing role in context", http.StatusUnauthorized)
 				return
 			}
-			if rRole != role {
+
+			if rRole != role && !(rRole == "admin" && role != "admin") {
 				http.Error(w, "forbidden", http.StatusForbidden)
 				return
 			}
