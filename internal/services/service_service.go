@@ -22,12 +22,13 @@ type ServiceSVC interface {
 
 type ServiceSvcImpl struct {
 	repo      repositories.ServiceRepo
+	booking   repositories.BookingRepo
 	usersRepo repositories.UserRepo
 	logger    *slog.Logger
 }
 
-func NewServiceSVC(repo repositories.ServiceRepo, logger *slog.Logger, userRepo repositories.UserRepo) *ServiceSvcImpl {
-	return &ServiceSvcImpl{repo: repo, logger: logger, usersRepo: userRepo}
+func NewServiceSVC(repo repositories.ServiceRepo, logger *slog.Logger, userRepo repositories.UserRepo, bookingRepo repositories.BookingRepo) *ServiceSvcImpl {
+	return &ServiceSvcImpl{repo: repo, logger: logger, usersRepo: userRepo, booking: bookingRepo}
 }
 
 type CreateServiceInput struct {
@@ -262,6 +263,20 @@ func (s *ServiceSvcImpl) Delete(ctx context.Context, providerID int64, id int64)
 	if current.ProviderID != providerID {
 		log.Info("forbidden: not owner", "owner_provider_id", current.ProviderID, "duration", time.Since(start))
 		return ErrForbidden
+	}
+
+	//check if the current service has any bookings, if it has then cannot delete service
+	has, err := s.booking.HasActiveBookings(ctx, id)
+	if err != nil {
+		return err
+	}
+
+	if has {
+		log.Error("active booking exists",
+			"owner_provider_id", current.ProviderID,
+			"duration", time.Since(start),
+		)
+		return ErrHaveBookings
 	}
 
 	if err := s.repo.Delete(ctx, id); err != nil {

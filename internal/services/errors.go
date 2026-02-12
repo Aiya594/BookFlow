@@ -10,4 +10,5 @@ var (
 	ErrInvalidTransition = errors.New("invalid status transition")
 	ErrForbidden         = errors.New("forbidden")
 	ErrDuplicateService  = errors.New("duplicate service")
+	ErrHaveBookings      = errors.New("service has bookings")
 )

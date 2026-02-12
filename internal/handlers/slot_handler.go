@@ -64,40 +64,6 @@ func (h *SlotHandler) ListPublic(w http.ResponseWriter, r *http.Request) {
 	_ = json.NewEncoder(w).Encode(map[string]any{"items": items})
 }
 
-func (h *SlotHandler) Update(w http.ResponseWriter, r *http.Request) {
-	userID, ok := middleware.UserIDFromContext(r.Context())
-	if !ok || userID <= 0 {
-		http.Error(w, "unauthorized", http.StatusUnauthorized)
-		return
-	}
-
-	serviceID, err := parseServiceIDFromPath(r)
-	if err != nil {
-		http.Error(w, "invalid service id", http.StatusBadRequest)
-		return
-	}
-	slotID, err := parseSlotIDFromPath(r)
-	if err != nil {
-		http.Error(w, "invalid slot id", http.StatusBadRequest)
-		return
-	}
-
-	var in services.UpdateSlotInput
-	if err := json.NewDecoder(r.Body).Decode(&in); err != nil {
-		http.Error(w, "invalid json", http.StatusBadRequest)
-		return
-	}
-
-	slot, err := h.svc.Update(r.Context(), userID, serviceID, slotID, in)
-	if err != nil {
-		sendError(w, err)
-		return
-	}
-
-	w.Header().Set("Content-Type", "application/json")
-	_ = json.NewEncoder(w).Encode(slot)
-}
-
 func (h *SlotHandler) Delete(w http.ResponseWriter, r *http.Request) {
 	userID, ok := middleware.UserIDFromContext(r.Context())
 	if !ok || userID <= 0 {

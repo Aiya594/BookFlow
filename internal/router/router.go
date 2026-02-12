@@ -127,15 +127,15 @@ func Router(auth *handlers.AuthHandler, users *handlers.UserHandler, services *h
 
 	mux.HandleFunc("/api/v1/services/{serviceId}/slots/{slotId}", func(w http.ResponseWriter, r *http.Request) {
 		switch r.Method {
-		case http.MethodPatch:
-			//PATCH /api/v1/services/{serviceId}/slots/{slotId} - only providers can oartially update slot details of their service
-			h := middleware.Chain(
-				middleware.RequireJSON()(http.HandlerFunc(slots.Update)),
-				authMW,
-				providerOnly,
-			)
-			h.ServeHTTP(w, r)
-			return
+		//case http.MethodPatch:
+		//	//PATCH /api/v1/services/{serviceId}/slots/{slotId} - only providers can oartially update slot details of their service
+		//	h := middleware.Chain(
+		//		middleware.RequireJSON()(http.HandlerFunc(slots.Update)),
+		//		authMW,
+		//		providerOnly,
+		//	)
+		//	h.ServeHTTP(w, r)
+		//	return
 		case http.MethodDelete:
 			//DELETE /api/v1/services/{serviceId}/slots/{slotId} - onlyy providers can delete slots
 			h := middleware.Chain(
@@ -201,6 +201,7 @@ func Router(auth *handlers.AuthHandler, users *handlers.UserHandler, services *h
 			h.ServeHTTP(w, r)
 			return
 		case http.MethodPost:
+			//POST /api/v1/provider/bookings - provider creates a booking for a client by email
 			h := middleware.Chain(
 				middleware.RequireJSON()(http.HandlerFunc(bookings.CreateForClient)),
 				authMW,
@@ -216,15 +217,15 @@ func Router(auth *handlers.AuthHandler, users *handlers.UserHandler, services *h
 
 	// PROVIDER ONLY
 	// PUT /api/v1/bookings/{id}/status
-	mux.Handle("/api/v1/bookings/{id}/status",
-		middleware.Method(http.MethodPut)(
-			middleware.Chain(
-				middleware.RequireJSON()(http.HandlerFunc(bookings.UpdateStatus)),
-				authMW,
-				providerOnly,
-			),
-		),
-	)
+	//mux.Handle("/api/v1/bookings/{id}/status",
+	//	middleware.Method(http.MethodPut)(
+	//		middleware.Chain(
+	//			middleware.RequireJSON()(http.HandlerFunc(bookings.UpdateStatus)),
+	//			authMW,
+	//			providerOnly,
+	//		),
+	//	),
+	//)
 
 	//for frontend
 	mux.Handle("/static/",

@@ -23,6 +23,7 @@ type BookingRepo interface {
 
 	ProviderOwnsBooking(ctx context.Context, providerID, bookingID int64) (bool, error)
 	ProviderOwnsServiceSlot(ctx context.Context, providerID, serviceID, slotID int64) (bool, error)
+	HasActiveBookings(ctx context.Context, serviceID int64) (bool, error)
 
 	// Background processing: cancel stale pending bookings and unlock their slots.
 	// Returns number of cancelled bookings.
@@ -280,6 +281,35 @@ func (r *BookingRepoImpl) ProviderOwnsServiceSlot(ctx context.Context, providerI
 		log.Error("exists query failed", "err", err)
 		return false, fmt.Errorf("failed checking service/slot ownership: %w", err)
 	}
+	return exists, nil
+}
+
+func (r *BookingRepoImpl) HasActiveBookings(ctx context.Context, serviceID int64) (bool, error) {
+	now := time.Now().UTC()
+
+	const q = `
+		SELECT EXISTS (
+			SELECT 1
+			FROM bookings b
+			JOIN slots s ON s.id = b.slot_id
+			WHERE b.service_id = $1
+			  AND b.status <> 'cancelled'
+			  AND s.end_time > $2
+			LIMIT 1
+		)
+	`
+
+	var exists bool
+	if err := r.db.QueryRowContext(ctx, q, serviceID, now).Scan(&exists); err != nil {
+		r.logger.Error("has active bookings query failed",
+			"layer", "repo",
+			"op", "booking.has_active_bookings",
+			"service_id", serviceID,
+			"err", err,
+		)
+		return false, err
+	}
+
 	return exists, nil
 }
 

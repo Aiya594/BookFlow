@@ -2,6 +2,7 @@ import { initHeader } from "./me.js";
 import {
   listServices,
   createService,
+  deleteService,
   listSlots,
   createSlot,
   deleteSlot,
@@ -14,7 +15,7 @@ const me = await initHeader();
 // Access control
 if (!me) {
   location.href = `/auth.html?returnTo=${encodeURIComponent("/provider-dashboard.html")}`;
- throw new Error("redirecting to auth");
+  throw new Error("redirecting to auth");
 }
 if (me && me.role !== "provider") {
   toast("error", "Access denied", "This page is for providers only.");
@@ -194,6 +195,35 @@ async function loadMyServices() {
     myServiceBlock.innerHTML = services
       .map((s) => renderServiceCard(s))
       .join("");
+
+    // wire delete buttons
+    myServiceBlock
+      .querySelectorAll("button[data-service-del]")
+      .forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          const serviceId = decodeURIComponent(
+            btn.getAttribute("data-service-del") || "",
+          );
+          if (!serviceId) return;
+
+          const ok = confirm("Are you sure you want to delete this service?");
+          if (!ok) return;
+
+          const prev = btn.textContent;
+          setBusy(btn, true, "Deleting…");
+          try {
+            await deleteService(serviceId);
+            toast("success", "Deleted", "Service removed.");
+
+            await loadMyServices();
+            await loadSlots();
+          } catch (err) {
+            toast("error", "Delete failed", err?.message || "Try again.");
+          } finally {
+            setBusy(btn, false, prev);
+          }
+        });
+      });
   } catch (err) {
     myServiceBlock.innerHTML = `<p class="muted">Could not load service.</p>`;
     toast("error", "Load failed", err?.message || "Try again.");
@@ -312,8 +342,7 @@ async function loadBookings() {
             const serviceId = b.service_id ?? b.serviceId ?? b.ServiceID;
             const slotId = b.slot_id ?? b.slotId ?? b.SlotID;
             const userId = b.user_id ?? b.userId ?? b.UserID;
-            const status=String(b.status ?? b.Status ?? "-");
-            
+            const status = String(b.status ?? b.Status ?? "-");
 
             return `
               <div class="card" style="box-shadow:none;">
@@ -333,7 +362,9 @@ async function loadBookings() {
 
     </div>
   </div>
-</div>`;}).join("")}
+</div>`;
+          })
+          .join("")}
       </div>
     `;
   } catch (err) {
@@ -364,7 +395,12 @@ function renderServiceCard(s) {
               <span class="meta-item"><strong>Avg price:</strong> ${price}</span>
             </div>
           </div>
-          <a class="btn btn-primary btn-sm" href="/service.html?id=${encodeURIComponent(id)}">View details</a>
+          <div style="display:flex; gap:10px; align-items:center;">
+  <a class="btn btn-primary btn-sm" href="/service.html?id=${encodeURIComponent(id)}">View details</a>
+  <button class="btn btn-danger btn-sm" type="button" data-service-del="${encodeURIComponent(id)}">
+    Delete
+  </button>
+</div>
         </div>
 
         <div class="hr"></div>

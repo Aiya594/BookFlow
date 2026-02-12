@@ -8,7 +8,6 @@ import (
 	"time"
 
 	"github.com/Aiya594/aitu-ap-FinalProject/internal/middleware"
-	"github.com/Aiya594/aitu-ap-FinalProject/internal/models"
 	"github.com/Aiya594/aitu-ap-FinalProject/internal/services"
 )
 
@@ -103,47 +102,6 @@ func (h *BookingHandler) GetForProvider(w http.ResponseWriter, r *http.Request) 
 	log.Info("ok", "count", len(list), "duration", time.Since(start))
 	w.Header().Set("Content-Type", "application/json")
 	_ = json.NewEncoder(w).Encode(list)
-}
-
-// PUT /api/v1/bookings/{id}/status
-func (h *BookingHandler) UpdateStatus(w http.ResponseWriter, r *http.Request) {
-	start := time.Now()
-	providerID, ok := middleware.ProviderIDFromContext(r.Context())
-
-	idStr := r.PathValue("id")
-	bookingID, parseErr := strconv.ParseInt(idStr, 10, 64)
-
-	log := h.logger.With("layer", "handler", "op", "booking.update_status", "provider_id", providerID, "booking_id", bookingID)
-
-	if !ok || providerID <= 0 {
-		log.Info("unauthorized", "duration", time.Since(start))
-		http.Error(w, "unauthorized", http.StatusUnauthorized)
-		return
-	}
-	if parseErr != nil {
-		log.Info("invalid booking id", "err", parseErr, "raw_id", idStr, "duration", time.Since(start))
-		http.Error(w, "invalid booking id", http.StatusBadRequest)
-		return
-	}
-
-	var req struct {
-		Status models.BookStatus `json:"status"`
-	}
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		log.Info("invalid body", "err", err, "duration", time.Since(start))
-		http.Error(w, "invalid body", http.StatusBadRequest)
-		return
-	}
-	log = log.With("new_status", string(req.Status))
-
-	if err := h.svc.UpdateStatus(r.Context(), providerID, bookingID, req.Status); err != nil {
-		log.Info("update status failed", "err", err, "duration", time.Since(start))
-		sendError(w, err)
-		return
-	}
-
-	log.Info("updated", "duration", time.Since(start))
-	w.WriteHeader(http.StatusOK)
 }
 
 // POST /api/v1/provider/bookings

@@ -116,23 +116,25 @@ export async function listSlots(serviceId) {
   return apiFetch(`/api/v1/services/${encodeURIComponent(serviceId)}/slots`);
 }
 
+export async function updateService(id, patch) {
+  return apiFetch(`/api/v1/services/${encodeURIComponent(id)}`, {
+    method: "PATCH",
+    body: patch,
+  });
+}
+
+export async function deleteService(id) {
+  return apiFetch(`/api/v1/services/${encodeURIComponent(id)}`, {
+    method: "DELETE",
+  });
+}
+
 // Provider slot management
-// Backend expects RFC3339 timestamps in JSON: {"start_time": "...", "end_time": "..."}
 export async function createSlot(serviceId, { start_time, end_time }) {
   return apiFetch(`/api/v1/services/${encodeURIComponent(serviceId)}/slots`, {
     method: "POST",
     body: { start_time, end_time },
   });
-}
-
-export async function updateSlot(serviceId, slotId, patch) {
-  return apiFetch(
-    `/api/v1/services/${encodeURIComponent(serviceId)}/slots/${encodeURIComponent(slotId)}`,
-    {
-      method: "PATCH",
-      body: patch,
-    },
-  );
 }
 
 export async function deleteSlot(serviceId, slotId) {
@@ -152,6 +154,21 @@ export async function createBooking(serviceId, slotId) {
   });
 }
 
+export async function providerCreateBookingByEmail(
+  serviceId,
+  slotId,
+  clientEmail,
+) {
+  return apiFetch("/api/v1/provider/bookings", {
+    method: "POST",
+    body: {
+      service_id: Number(serviceId),
+      slot_id: Number(slotId),
+      client_email: String(clientEmail || "").trim(),
+    },
+  });
+}
+
 export async function getMyBookings() {
   return apiFetch("/api/v1/bookings/me");
 }
@@ -160,15 +177,8 @@ export async function getProviderBookings() {
   return apiFetch("/api/v1/provider/bookings");
 }
 
-export async function updateBookingStatus(id, status) {
-  return apiFetch(`/api/v1/bookings/${encodeURIComponent(id)}/status`, {
-    method: "PUT",
-    body: { status },
-  });
-}
-
 export async function confirmBooking(bookingId) {
-    return apiFetch(`/api/v1/bookings/${encodeURIComponent(bookingId)}/confirm`, {
-        method: "POST",
-    });
+  return apiFetch(`/api/v1/bookings/${encodeURIComponent(bookingId)}/confirm`, {
+    method: "POST",
+  });
 }
