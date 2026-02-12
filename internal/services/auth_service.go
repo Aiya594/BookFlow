@@ -2,6 +2,8 @@ package services
 
 import (
 	"context"
+	"crypto/rand"
+	"encoding/binary"
 	"fmt"
 	"log/slog"
 	"net/mail"
@@ -18,12 +20,17 @@ import (
 type AuthSVC interface {
 	Register(ctx context.Context, userInp *RegisterInputs) error
 	Login(ctx context.Context, email, password string) (string, *models.User, error)
+	VerifyEmail(ctx context.Context, email, code string) error
+	ResendVerification(ctx context.Context, email string) error
 }
 
 type AuthSVCImpl struct {
-	repo      repositories.UserRepo
-	logger    *slog.Logger
-	jwtSecret string
+	repo        repositories.UserRepo
+	logger      *slog.Logger
+	jwtSecret   string
+	emailSender EmailSender
+	appName     string
+	codeTTL     time.Duration
 }
 
 type RegisterInputs struct {
@@ -35,8 +42,11 @@ type RegisterInputs struct {
 	CreatedAt time.Time   `json:"created_at"`
 }
 
-func NewAuthSVCImpl(repo repositories.UserRepo, logger *slog.Logger, jwtSecret string) *AuthSVCImpl {
-	return &AuthSVCImpl{repo: repo, logger: logger, jwtSecret: jwtSecret}
+func NewAuthSVCImpl(repo repositories.UserRepo, logger *slog.Logger, jwtSecret string, emailSender EmailSender, appName string) *AuthSVCImpl {
+	if strings.TrimSpace(appName) == "" {
+		appName = "Service"
+	}
+	return &AuthSVCImpl{repo: repo, logger: logger, jwtSecret: jwtSecret, emailSender: emailSender, appName: appName, codeTTL: 10 * time.Minute}
 }
 
 func (us *AuthSVCImpl) Register(ctx context.Context, userInp *RegisterInputs) error {
@@ -89,7 +99,14 @@ func (us *AuthSVCImpl) Register(ctx context.Context, userInp *RegisterInputs) er
 		CreatedAt:      time.Now(),
 	}
 
-	return us.repo.Create(ctx, user)
+	if err := us.repo.Create(ctx, user); err != nil {
+		return err
+	}
+	created, err := us.repo.GetByEmail(ctx, email)
+	if err != nil {
+		return err
+	}
+	return us.issueAndSendVerificationCode(ctx, created)
 }
 
 func (us *AuthSVCImpl) Login(ctx context.Context, email, password string) (string, *models.User, error) {
@@ -110,6 +127,9 @@ func (us *AuthSVCImpl) Login(ctx context.Context, email, password string) (strin
 	if err != nil {
 		us.logger.Debug("failed to get user by email", "email", email, "error", err)
 		return "", nil, fmt.Errorf("failed to get user by email: %w", err)
+	}
+	if !user.EmailVerified {
+		return "", nil, ErrEmailNotVerified
 	}
 
 	err = bcrypt.CompareHashAndPassword([]byte(user.PasswordHashed), []byte(password))
@@ -143,4 +163,93 @@ func (us *AuthSVCImpl) Login(ctx context.Context, email, password string) (strin
 	us.logger.Info("user data received")
 
 	return tokenStr, userData, nil
+}
+
+func (us *AuthSVCImpl) VerifyEmail(ctx context.Context, email, code string) error {
+	email = strings.ToLower(strings.TrimSpace(email))
+	code = strings.TrimSpace(code)
+	if email == "" || code == "" {
+		return ErrInvalidInput
+	}
+	_, err := mail.ParseAddress(email)
+	if err != nil {
+		return fmt.Errorf("email is invalid:%w", ErrInvalidInput)
+	}
+	user, err := us.repo.GetByEmail(ctx, email)
+	if err != nil {
+		return err
+	}
+	if user.EmailVerified {
+		return nil
+	}
+	if user.EmailVerificationCodeHash == "" || user.EmailVerificationExpires == nil {
+		return ErrVerificationInvalid
+	}
+	if time.Now().After(*user.EmailVerificationExpires) {
+		return ErrVerificationExpired
+	}
+	if err := bcrypt.CompareHashAndPassword([]byte(user.EmailVerificationCodeHash), []byte(code)); err != nil {
+		return ErrVerificationInvalid
+	}
+	return us.repo.MarkEmailVerified(ctx, user.ID)
+}
+
+func (us *AuthSVCImpl) ResendVerification(ctx context.Context, email string) error {
+	email = strings.ToLower(strings.TrimSpace(email))
+	if email == "" {
+		return ErrInvalidInput
+	}
+	_, err := mail.ParseAddress(email)
+	if err != nil {
+		return fmt.Errorf("email is invalid:%w", ErrInvalidInput)
+	}
+	user, err := us.repo.GetByEmail(ctx, email)
+	if err != nil {
+		return err
+	}
+	if user.EmailVerified {
+		return nil
+	}
+	return us.issueAndSendVerificationCode(ctx, user)
+}
+
+func (us *AuthSVCImpl) issueAndSendVerificationCode(ctx context.Context, user *models.User) error {
+	code, err := generate6DigitCode()
+	if err != nil {
+		us.logger.Debug("failed to generate verification code", "error", err)
+		return err
+	}
+	hash, err := bcrypt.GenerateFromPassword([]byte(code), bcrypt.DefaultCost)
+	if err != nil {
+		return err
+	}
+	expiresAt := time.Now().Add(us.codeTTL)
+	if err := us.repo.SetEmailVerification(ctx, user.ID, string(hash), expiresAt); err != nil {
+		return err
+	}
+
+	subject := fmt.Sprintf("%s email verification code", us.appName)
+	body := fmt.Sprintf("Your verification code is: %s\n\nThis code expires at %s.", code, expiresAt.Format(time.RFC1123))
+
+	if err := us.emailSender.Send(user.Email, subject, body); err != nil {
+		us.logger.Error("failed to send verification email", "error", err)
+		return nil
+	}
+
+	if _, ok := us.emailSender.(*SMTPEmailSender); ok {
+		if strings.TrimSpace((us.emailSender.(*SMTPEmailSender)).Host) == "" {
+			us.logger.Info("verification code (SMTP disabled)", "email", user.Email, "code", code)
+		}
+	}
+
+	return nil
+}
+
+func generate6DigitCode() (string, error) {
+	var b [8]byte
+	if _, err := rand.Read(b[:]); err != nil {
+		return "", err
+	}
+	n := binary.BigEndian.Uint64(b[:]) % 1000000
+	return fmt.Sprintf("%06d", n), nil
 }

@@ -16,6 +16,13 @@ type Config struct {
 	ConnStrDB string
 	JwtSecret string
 
+	// SMTP settings (used for email verification codes).
+	SMTPHost string
+	SMTPPort string
+	SMTPUser string
+	SMTPPass string
+	SMTPFrom string
+
 	// Background processing settings.
 	BookingCleanupInterval time.Duration
 	BookingPendingTTL      time.Duration
@@ -30,6 +37,11 @@ func NewConfig() *Config {
 		Host:                   os.Getenv("HOST"),
 		ConnStrDB:              os.Getenv("DATABASE_URL"),
 		JwtSecret:              os.Getenv("JWT_SECRET"),
+		SMTPHost:               os.Getenv("SMTP_HOST"),
+		SMTPPort:               os.Getenv("SMTP_PORT"),
+		SMTPUser:               os.Getenv("SMTP_USER"),
+		SMTPPass:               os.Getenv("SMTP_PASS"),
+		SMTPFrom:               os.Getenv("SMTP_FROM"),
 		BookingCleanupInterval: cleanupInterval,
 		BookingPendingTTL:      pendingTTL,
 	}

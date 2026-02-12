@@ -28,8 +28,16 @@ func sendError(w http.ResponseWriter, err error) {
 		return
 	case errors.Is(err, services.ErrInvalidPassword):
 		http.Error(w, err.Error(), http.StatusUnauthorized)
+		return
 	case errors.Is(err, services.ErrForbidden):
 		http.Error(w, err.Error(), http.StatusForbidden)
+		return
+	case errors.Is(err, services.ErrEmailNotVerified):
+		http.Error(w, err.Error(), http.StatusForbidden)
+		return
+	case errors.Is(err, services.ErrVerificationInvalid) || errors.Is(err, services.ErrVerificationExpired):
+		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
 
 	default:
 		http.Error(w, "internal error", http.StatusInternalServerError)

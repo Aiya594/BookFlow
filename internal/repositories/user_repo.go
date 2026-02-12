@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"time"
 
 	"github.com/Aiya594/aitu-ap-FinalProject/internal/models"
 )
@@ -16,6 +17,9 @@ type UserRepo interface {
 	GetByID(ctx context.Context, id int64) (*models.User, error)
 
 	GetByEmail(ctx context.Context, email string) (*models.User, error)
+
+	SetEmailVerification(ctx context.Context, userID int64, codeHash string, expiresAt time.Time) error
+	MarkEmailVerified(ctx context.Context, userID int64) error
 }
 
 type UserRepoImpl struct {
@@ -60,7 +64,7 @@ func (u *UserRepoImpl) existsByEmail(ctx context.Context, email string) (bool, e
 }
 
 func (u *UserRepoImpl) GetByID(ctx context.Context, id int64) (*models.User, error) {
-	const q = `SELECT id, name, email, role,  language FROM users WHERE id = $1`
+	const q = `SELECT id, name, email, role, language, email_verified FROM users WHERE id = $1`
 
 	user := &models.User{}
 
@@ -70,6 +74,7 @@ func (u *UserRepoImpl) GetByID(ctx context.Context, id int64) (*models.User, err
 		&user.Email,
 		&user.Role,
 		&user.Lang,
+		&user.EmailVerified,
 	)
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
@@ -86,7 +91,9 @@ func (u *UserRepoImpl) GetByID(ctx context.Context, id int64) (*models.User, err
 }
 
 func (u *UserRepoImpl) GetByEmail(ctx context.Context, email string) (*models.User, error) {
-	const q = `SELECT id, name, email, role,password_hash, language FROM users WHERE email = $1`
+	const q = `SELECT id, name, email, role, password_hash, language, email_verified,
+		COALESCE(email_verification_code_hash, ''), email_verification_expires_at
+		FROM users WHERE email = $1`
 
 	user := &models.User{}
 
@@ -97,6 +104,9 @@ func (u *UserRepoImpl) GetByEmail(ctx context.Context, email string) (*models.Us
 		&user.Role,
 		&user.PasswordHashed,
 		&user.Lang,
+		&user.EmailVerified,
+		&user.EmailVerificationCodeHash,
+		&user.EmailVerificationExpires,
 	)
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
@@ -110,4 +120,38 @@ func (u *UserRepoImpl) GetByEmail(ctx context.Context, email string) (*models.Us
 	u.logger.Info("user found", "user", user)
 
 	return user, nil
+}
+
+func (u *UserRepoImpl) SetEmailVerification(ctx context.Context, userID int64, codeHash string, expiresAt time.Time) error {
+	const q = `UPDATE users
+		SET email_verification_code_hash = $1, email_verification_expires_at = $2
+		WHERE id = $3`
+	res, err := u.db.ExecContext(ctx, q, codeHash, expiresAt, userID)
+	if err != nil {
+		u.logger.Debug("failed to set email verification", "error", err)
+		return fmt.Errorf("failed to set email verification: %w", err)
+	}
+	rows, _ := res.RowsAffected()
+	if rows == 0 {
+		return ErrNotFound
+	}
+	return nil
+}
+
+func (u *UserRepoImpl) MarkEmailVerified(ctx context.Context, userID int64) error {
+	const q = `UPDATE users
+		SET email_verified = true,
+			email_verification_code_hash = NULL,
+			email_verification_expires_at = NULL
+		WHERE id = $1`
+	res, err := u.db.ExecContext(ctx, q, userID)
+	if err != nil {
+		u.logger.Debug("failed to mark email verified", "error", err)
+		return fmt.Errorf("failed to mark email verified: %w", err)
+	}
+	rows, _ := res.RowsAffected()
+	if rows == 0 {
+		return ErrNotFound
+	}
+	return nil
 }

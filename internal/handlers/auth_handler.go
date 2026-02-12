@@ -53,13 +53,53 @@ func (h *AuthHandler) Register(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusCreated)
 
 	err = json.NewEncoder(w).Encode(map[string]any{
-		"message": "registered",
+		"message":               "registered",
+		"verification_required": true,
 	})
 	if err != nil {
 		h.logger.Error("couldnt send meassage", "error", err)
 		sendError(w, err)
 	}
 
+}
+
+// VerifyEmail POST /api/v1/auth/verify
+func (h *AuthHandler) VerifyEmail(w http.ResponseWriter, r *http.Request) {
+	var req struct {
+		Email string `json:"email"`
+		Code  string `json:"code"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		h.logger.Error("invalid json", "error", err)
+		sendError(w, err)
+		return
+	}
+	if err := h.svc.VerifyEmail(r.Context(), req.Email, req.Code); err != nil {
+		h.logger.Error("email verification failed", "error", err)
+		sendError(w, err)
+		return
+	}
+	w.Header().Set("Content-Type", "application/json")
+	_ = json.NewEncoder(w).Encode(map[string]any{"message": "verified"})
+}
+
+// ResendVerification POST /api/v1/auth/resend-verification
+func (h *AuthHandler) ResendVerification(w http.ResponseWriter, r *http.Request) {
+	var req struct {
+		Email string `json:"email"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		h.logger.Error("invalid json", "error", err)
+		sendError(w, err)
+		return
+	}
+	if err := h.svc.ResendVerification(r.Context(), req.Email); err != nil {
+		h.logger.Error("resend verification failed", "error", err)
+		sendError(w, err)
+		return
+	}
+	w.Header().Set("Content-Type", "application/json")
+	_ = json.NewEncoder(w).Encode(map[string]any{"message": "sent"})
 }
 
 // Login POST /api/auth/login

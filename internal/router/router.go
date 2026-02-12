@@ -25,6 +25,18 @@ func Router(auth *handlers.AuthHandler, users *handlers.UserHandler, services *h
 			middleware.RequireJSON()(http.HandlerFunc(auth.Login))),
 	)
 
+	// email verification
+	mux.Handle("/api/v1/auth/verify",
+		middleware.Method(http.MethodPost)(
+			middleware.RequireJSON()(http.HandlerFunc(auth.VerifyEmail)),
+		),
+	)
+	mux.Handle("/api/v1/auth/resend-verification",
+		middleware.Method(http.MethodPost)(
+			middleware.RequireJSON()(http.HandlerFunc(auth.ResendVerification)),
+		),
+	)
+
 	//for private api
 	authMW := middleware.AuthJWT(jwtSecret, logger)
 	//to get user profile for frontend
