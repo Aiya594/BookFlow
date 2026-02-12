@@ -232,7 +232,41 @@
                     <button class="btn btn-primary btn-block" type="submit">
                         Create account
                     </button>
-                    <p class="hint">You can log in right after registration.</p>
+                    <p class="hint">After registration you must verify your email.</p>
+                </form>
+
+                <!-- VERIFY EMAIL -->
+                <form class="form hidden" id="verifyForm">
+                    <div class="field">
+                        <div class="label-row">
+                            <label for="verifyEmail">Email</label>
+                            <span class="hint">We sent a 6-digit code to this email</span>
+                        </div>
+                        <input class="input" id="verifyEmail" type="email" autocomplete="email" readonly />
+                        <div class="error" data-err="verifyEmail"></div>
+                    </div>
+
+                    <div class="field">
+                        <div class="label-row">
+                            <label for="verifyCode">Verification code</label>
+                            <span class="hint">6 digits</span>
+                        </div>
+                        <input class="input" id="verifyCode" type="text" inputmode="numeric" maxlength="6" placeholder="123456" />
+                        <div class="error" data-err="verifyCode"></div>
+                    </div>
+
+                    <button class="btn btn-primary btn-block" type="submit">
+                        Verify email
+                    </button>
+
+                    <div class="row" style="gap: 10px; margin-top: 10px">
+                        <button class="btn btn-outline btn-block" type="button" id="resendCodeBtn">
+                            Resend code
+                        </button>
+                        <button class="btn btn-outline btn-block" type="button" id="backToLoginBtn">
+                            Back to login
+                        </button>
+                    </div>
                 </form>
             </div>
         </section>

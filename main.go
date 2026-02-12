@@ -64,7 +64,14 @@ func main() {
 	workers.StartBookingCleanup(ctx, bookingRepo, cfg.BookingCleanupInterval, cfg.BookingPendingTTL, logger)
 
 	//services
-	authSvc := services.NewAuthSVCImpl(userRepo, logger, cfg.JwtSecret)
+	emailSender := &services.SMTPEmailSender{
+		Host: cfg.SMTPHost,
+		Port: cfg.SMTPPort,
+		User: cfg.SMTPUser,
+		Pass: cfg.SMTPPass,
+		From: cfg.SMTPFrom,
+	}
+	authSvc := services.NewAuthSVCImpl(userRepo, logger, cfg.JwtSecret, emailSender, "AITU Final Project")
 	serviceSvc := services.NewServiceSVC(serviceRepo, logger, userRepo, bookingRepo)
 	slotSvc := services.NewSlotSVC(slotRepo, serviceRepo, logger)
 	bookingSvc := services.NewBookingSvcImpl(bookingRepo, userRepo, slotSvc, logger)
