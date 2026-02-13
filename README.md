@@ -1,30 +1,102 @@
+# BookFlow - Booking Platform 
+Service booking platform built with Go (net/http) using a layered architecture (handler → service → repository).
+Supports clients and providers, JWT authentication, 
+slot management, booking confirmation, and background cleanup for expired bookings.
+
+
+## Features:
+- Authentication
+
+- User registration (client / provider)
+
+- Login with JWT
+
+- Role-based access control
+
+- Logout (token invalidation handled client-side)
+
+### Provider Features
+
+- Create service
+
+- View own services
+
+- Create / update / delete slots
+
+- View bookings for their services
+
+- Update booking status (confirm / cancel)
+
+### Client Features
+
+- Browse services
+
+- View available slots
+
+- Create booking
+
+- Confirm booking
+
+- View own bookings
+
+### System Features
+
+- Slot availability management
+
+- Booking status transitions
+
+### Background worker:
+
+- Cancels expired pending bookings
+
+- Runs at configurable interval
+
+## Architecture
+
+### Project follows Layered Architecture:
+```
+internal/
+├── handlers/     → HTTP layer (validation, parsing, response)
+├── services/     → Business logic
+├── repositories/ → Database access
+├── middleware/   → Auth, logging, role control
+├── models/       → Domain models
+```
+
+### Flow
+```
+HTTP Request -> Handler -> Service (business rules, validation) -> Repository (DB) -> PostgreSQL
+```
 ## Endpoints:
 
 ### Auth
 
+```plantuml
 Public:
 
 - POST /api/v1/auth/register - register user(as provider or client)
 - POST /api/v1/auth/verify - verifies the user’s email using a 6-digit verification code.
-- POST /api/v1/auth/login - login (returns a JWT, Login is blocked if the user’s email is not verified.)
-
+- POST /api/v1/auth/login - login (returns a JWT, Login is blocked if the user’s email is not verified)
+- POST /api/v1/auth/resend-verification - resends verification code
 Protected:
 
 - POST /api/v1/auth/logout - logout (requires authentication)
 
+```
 ### Users
 
+```plantuml
 - GET /api/v1/users/me (Authenticated) - returns the profile of the currently authenticated user
   (used by frontend)
 
 Admin only:
-
 - GET /api/v1/admin/users - returns a list of all users
 - DELETE /api/v1/admin/users/{id} - deletes a user
-
+```
 
 ### Services
 
+```plantuml
 Public
 
 - GET /api/v1/services - returns a list of all services
@@ -32,12 +104,14 @@ Public
 
 Provider only:
 
-- POST /api/v1/services - creates a new service(requires valid JWT)
-- PATCH /api/v1/services/{id} - partially updates a service fields (requires valid JWT)
-- DELETE /api/v1/services/{id} - deletes a service (intended for the owner/provider). (requires valid JWT)
+- POST /api/v1/services - creates a new service
+- PATCH /api/v1/services/{id} - partially updates a service fields 
+- DELETE /api/v1/services/{id} - deletes a service (intended for the owner/provider)
 
+```
 ### Slots
 
+```plantuml
 Public:
 
 - GET /api/v1/services/{serviceId}/slots - lists available slots for a specific service.
@@ -46,9 +120,11 @@ Provider only:
 
 - POST /api/v1/services/{serviceId}/slots - creates a new slot for a service
 - DELETE /api/v1/services/{serviceId}/slots/{slotId} - deletes a slot
+```
+
 
 ### Bookings
-
+```plantuml
 Client only:
 
 - POST /api/v1/bookings - creates a booking for the authenticated client
@@ -59,3 +135,11 @@ Provider only:
 
 - GET /api/v1/provider/bookings - lists bookings relevant to the authenticated provider
 - POST /api/v1/provider/bookings - provider creates a booking for a client
+```
+
+---
+
+Contributors
+
+- [Aiya Zhakupova](https://github.com/Aiya594)
+- [Aizada Sembayeva](https://github.com/AizaSembaeva)
