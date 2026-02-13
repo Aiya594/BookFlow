@@ -274,12 +274,19 @@ func Router(auth *handlers.AuthHandler, users *handlers.UserHandler, services *h
 	//)
 
 	//for frontend
-	mux.Handle("/static/",
-		http.StripPrefix("/static/", http.FileServer(http.Dir("./web/static"))),
-	)
-	mux.Handle("/js/",
-		http.StripPrefix("/js/", http.FileServer(http.Dir("./web/js"))),
-	)
+	jsFS := http.StripPrefix("/js/", http.FileServer(http.Dir("./web/js")))
+	staticFS := http.StripPrefix("/static/", http.FileServer(http.Dir("./web/static")))
+
+	mux.Handle("/js/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		// заставляем браузер всегда revalidate без Ctrl+F5
+		w.Header().Set("Cache-Control", "no-cache")
+		jsFS.ServeHTTP(w, r)
+	}))
+
+	mux.Handle("/static/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Cache-Control", "no-cache")
+		staticFS.ServeHTTP(w, r)
+	}))
 
 	//HTML pages
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
@@ -291,6 +298,8 @@ func Router(auth *handlers.AuthHandler, users *handlers.UserHandler, services *h
 			http.NotFound(w, r)
 			return
 		}
+
+		w.Header().Set("Cache-Control", "no-cache")
 
 		if path == "/" {
 			http.ServeFile(w, r, "./web/index.html")

@@ -6,28 +6,28 @@ const me = await initHeader();
 const list = qs("#list");
 
 if (!me) {
-  location.href = `/auth.html?returnTo=${encodeURIComponent("bookings.html")}`;
+    location.href = `/auth.html?returnTo=${encodeURIComponent("bookings.html")}`;
 }
-if (me && me.role !== "client") {
-  toast("error", "Access denied", "This page is for clients only.");
-  location.href = "services.html";
+if (me && !(me.role === "client" || me.role === "admin")) {
+    toast("error", "Access denied", "This page is for clients only.");
+    location.href = "services.html";
 }
 
 async function load() {
-  list.innerHTML = "Loading…";
-  try {
-    const data = await getMyBookings();
-    const items = Array.isArray(data) ? data : data.items || [];
-    if (!items.length) {
-      list.innerHTML = `<p class="muted">No bookings yet.</p>`;
-      return;
-    }
+    list.innerHTML = "Loading…";
+    try {
+        const data = await getMyBookings();
+        const items = Array.isArray(data) ? data : data.items || [];
+        if (!items.length) {
+            list.innerHTML = `<p class="muted">No bookings yet.</p>`;
+            return;
+        }
 
-    list.innerHTML = `
+        list.innerHTML = `
       <div class="service-list">
         ${items
-          .map(
-            (b) => `
+            .map(
+                (b) => `
           <div class="card" style="box-shadow:none;">
             <div class="card-body">
               <div class="row">
@@ -42,14 +42,14 @@ async function load() {
             </div>
           </div>
         `,
-          )
-          .join("")}
+            )
+            .join("")}
       </div>
     `;
-  } catch (e) {
-    toast("error", "Failed to load bookings", e.message || "Try again.");
-    list.innerHTML = `<p class="muted">Could not load bookings.</p>`;
-  }
+    } catch (e) {
+        toast("error", "Failed to load bookings", e.message || "Try again.");
+        list.innerHTML = `<p class="muted">Could not load bookings.</p>`;
+    }
 }
 
 await load();

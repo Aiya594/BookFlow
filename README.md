@@ -17,6 +17,12 @@ Protected:
 - GET /api/v1/users/me (Authenticated) - returns the profile of the currently authenticated user
   (used by frontend)
 
+Admin only:
+
+- GET /api/v1/admin/users - returns a list of all users
+- DELETE /api/v1/admin/users/{id} - deletes a user
+
+
 ### Services
 
 Public

@@ -196,3 +196,18 @@ export async function confirmBooking(bookingId) {
         method: "POST",
     });
 }
+
+export async function adminListUsers({ search = "", limit = 50, offset = 0 } = {}) {
+    const p = new URLSearchParams();
+    if (search) p.set("search", String(search));
+    if (limit !== null && limit !== undefined) p.set("limit", String(limit));
+    if (offset !== null && offset !== undefined) p.set("offset", String(offset));
+    const qs = p.toString();
+    return apiFetch(`/api/v1/admin/users${qs ? "?" + qs : ""}`);
+}
+
+export async function adminDeleteUser(id) {
+    return apiFetch(`/api/v1/admin/users/${encodeURIComponent(id)}`, {
+        method: "DELETE",
+    });
+}
