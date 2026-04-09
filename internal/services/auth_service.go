@@ -10,6 +10,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/Aiya594/aitu-ap-FinalProject/internal/metrics"
 	"github.com/Aiya594/aitu-ap-FinalProject/internal/middleware"
 	"github.com/Aiya594/aitu-ap-FinalProject/internal/models"
 	"github.com/Aiya594/aitu-ap-FinalProject/internal/repositories"
@@ -106,6 +107,10 @@ func (us *AuthSVCImpl) Register(ctx context.Context, userInp *RegisterInputs) er
 	if err != nil {
 		return err
 	}
+
+	// Increment metrics
+	metrics.ActiveUsers.Inc()
+
 	return us.issueAndSendVerificationCode(ctx, created)
 }
 

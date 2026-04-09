@@ -8,6 +8,7 @@ import (
 	"log/slog"
 	"time"
 
+	"github.com/Aiya594/aitu-ap-FinalProject/internal/metrics"
 	"github.com/Aiya594/aitu-ap-FinalProject/internal/models"
 )
 
@@ -40,6 +41,7 @@ func NewBookingRepoPG(db *sql.DB, logger *slog.Logger) *BookingRepoImpl {
 }
 
 func (r *BookingRepoImpl) Create(ctx context.Context, b *models.Booking) error {
+	start := time.Now()
 	log := r.logger.With(
 		"layer", "repo",
 		"op", "booking.create",
@@ -51,6 +53,8 @@ func (r *BookingRepoImpl) Create(ctx context.Context, b *models.Booking) error {
 	tx, err := r.db.BeginTx(ctx, &sql.TxOptions{Isolation: sql.LevelReadCommitted})
 	if err != nil {
 		log.Error("begin tx failed", "err", err)
+		metrics.DatabaseQueryDuration.WithLabelValues("insert", "bookings").Observe(time.Since(start).Seconds())
+		metrics.DatabaseErrors.WithLabelValues("insert", "bookings").Inc()
 		return err
 	}
 	defer func() { _ = tx.Rollback() }()
@@ -62,6 +66,8 @@ func (r *BookingRepoImpl) Create(ctx context.Context, b *models.Booking) error {
     `, b.ServiceID, b.SlotID, b.UserID, string(b.Status)).Scan(&b.ID)
 	if err != nil {
 		log.Error("insert booking failed", "err", err)
+		metrics.DatabaseQueryDuration.WithLabelValues("insert", "bookings").Observe(time.Since(start).Seconds())
+		metrics.DatabaseErrors.WithLabelValues("insert", "bookings").Inc()
 		return fmt.Errorf("failed creating booking: %w", err)
 	}
 
@@ -72,6 +78,8 @@ func (r *BookingRepoImpl) Create(ctx context.Context, b *models.Booking) error {
     `, b.SlotID)
 	if err != nil {
 		log.Error("update slot availability failed", "err", err)
+		metrics.DatabaseQueryDuration.WithLabelValues("update", "slots").Observe(time.Since(start).Seconds())
+		metrics.DatabaseErrors.WithLabelValues("update", "slots").Inc()
 		return err
 	}
 
@@ -83,9 +91,12 @@ func (r *BookingRepoImpl) Create(ctx context.Context, b *models.Booking) error {
 
 	if err := tx.Commit(); err != nil {
 		log.Error("commit failed", "err", err)
+		metrics.DatabaseQueryDuration.WithLabelValues("commit", "bookings").Observe(time.Since(start).Seconds())
+		metrics.DatabaseErrors.WithLabelValues("commit", "bookings").Inc()
 		return err
 	}
 
+	metrics.DatabaseQueryDuration.WithLabelValues("create", "bookings").Observe(time.Since(start).Seconds())
 	log.Info("booking created", "booking_id", b.ID)
 	return nil
 }

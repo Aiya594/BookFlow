@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"time"
 
+	"github.com/Aiya594/aitu-ap-FinalProject/internal/metrics"
 	"github.com/Aiya594/aitu-ap-FinalProject/internal/models"
 	"github.com/Aiya594/aitu-ap-FinalProject/internal/repositories"
 )
@@ -66,6 +67,10 @@ func (b *BookingSvcImpl) Create(ctx context.Context, clientID, serviceID, slotID
 		log.Error("repo create failed", "err", err, "duration", time.Since(start))
 		return nil, err
 	}
+
+	// Increment metrics
+	metrics.TotalBookings.Inc()
+	metrics.ActiveBookings.Inc()
 
 	log.Info("created", "booking_id", booking.ID, "duration", time.Since(start))
 	return booking, nil
@@ -131,6 +136,11 @@ func (b *BookingSvcImpl) UpdateStatus(ctx context.Context, providerID, bookingID
 	if err := b.repo.UpdateStatus(ctx, bookingID, status); err != nil {
 		log.Error("repo update status failed", "err", err, "duration", time.Since(start))
 		return err
+	}
+
+	// Update metrics
+	if status == models.Cancelled {
+		metrics.ActiveBookings.Dec()
 	}
 
 	log.Info("updated", "old_status", string(booking.Status), "duration", time.Since(start))

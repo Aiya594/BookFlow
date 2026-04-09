@@ -7,10 +7,14 @@ import (
 
 	"github.com/Aiya594/aitu-ap-FinalProject/internal/handlers"
 	"github.com/Aiya594/aitu-ap-FinalProject/internal/middleware"
+	"github.com/prometheus/client_golang/prometheus/promhttp"
 )
 
 func Router(auth *handlers.AuthHandler, users *handlers.UserHandler, services *handlers.ServiceHandler, slots *handlers.SlotHandler, bookings *handlers.BookingHandler, jwtSecret string, logger *slog.Logger) http.Handler {
 	mux := http.NewServeMux()
+
+	// Metrics endpoint
+	mux.Handle("/metrics", promhttp.Handler())
 
 	//public APIs for authorization
 	//register
@@ -309,5 +313,5 @@ func Router(auth *handlers.AuthHandler, users *handlers.UserHandler, services *h
 		http.ServeFile(w, r, "./web"+path)
 	})
 
-	return middleware.Logging(logger)(mux)
+	return middleware.Logging(logger)(middleware.MetricsMiddleware(mux))
 }

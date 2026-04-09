@@ -49,6 +49,35 @@ slot management, booking confirmation, and background cleanup for expired bookin
 
 - Cancels expired pending bookings
 
+## Monitoring with Prometheus
+
+The application exposes Prometheus metrics at the `/metrics` endpoint. The following metrics are collected:
+
+### HTTP Metrics
+- `http_request_duration_seconds` - Histogram of HTTP request durations
+- `http_requests_total` - Counter of total HTTP requests
+
+### Business Metrics
+- `active_users` - Gauge of verified users
+- `total_bookings` - Counter of total bookings created
+- `active_bookings` - Gauge of pending/confirmed bookings
+- `total_services` - Gauge of total services
+- `total_slots` - Gauge of total slots
+
+### Database Metrics
+- `database_query_duration_seconds` - Histogram of database query durations
+- `database_errors_total` - Counter of database errors
+
+To monitor with Prometheus, add the following scrape config:
+
+```yaml
+scrape_configs:
+  - job_name: 'bookflow'
+    static_configs:
+      - targets: ['localhost:8080']  # Replace with your app's address
+    metrics_path: '/metrics'
+```
+
 - Runs at configurable interval
 
 ## Architecture

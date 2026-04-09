@@ -13,6 +13,7 @@ import (
 
 	"github.com/Aiya594/aitu-ap-FinalProject/internal/config"
 	"github.com/Aiya594/aitu-ap-FinalProject/internal/handlers"
+	"github.com/Aiya594/aitu-ap-FinalProject/internal/metrics"
 	"github.com/Aiya594/aitu-ap-FinalProject/internal/middleware"
 	"github.com/Aiya594/aitu-ap-FinalProject/internal/repositories"
 	"github.com/Aiya594/aitu-ap-FinalProject/internal/router"
@@ -64,6 +65,9 @@ func main() {
 	if err := seeds.SeedStaticAdmin(ctx, db, userRepo, logger); err != nil {
 		logger.Error("failed to seed static admin", "error", err)
 	}
+
+	// Initialize metrics gauges with current database values
+	metrics.InitGauges(ctx, db, logger)
 
 	// Background worker: periodically cancel expired pending bookings.
 	workers.StartBookingCleanup(ctx, bookingRepo, cfg.BookingCleanupInterval, cfg.BookingPendingTTL, logger)
