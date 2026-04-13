@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>BookFlow • Auth</title>
+    <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+<header class="header">
+    <div class="container nav">
+        <a class="brand" href="services.html">
+            <div class="brand-mark"></div>
+            <div class="brand-title">
+                <span class="name">BookFlow</span>
+            </div>
+        </a>
+        <div class="nav-actions">
+            <span class="nav-user" data-user>Guest</span>
+            <a class="btn btn-outline btn-sm" href="services.html">View services</a>
+        </div>
+    </div>
+</header>
+
+<main class="container page">
+    <div class="grid grid-2">
+        <section class="hero">
+            <div class="hero-card">
+                <span class="kicker">Authentication</span>
+                <h1>Welcome back</h1>
+                <p>
+                    Log in to book a service, or sign up to offer services as a provider.
+                </p>
+                <div class="row">
+                    <a class="btn btn-primary" href="services.html"
+                    >View services</a>
+                </div>
+            </div>
+        </section>
+
+        <section class="card">
+            <div class="card-header">
+                <div class="card-title">
+                    <h2 style="margin: 0">Account</h2>
+                    <div class="segmented" id="mode">
+                        <button type="button" data-mode="login" class="active">
+                            Log in
+                        </button>
+                        <button type="button" data-mode="signup">Sign up</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card-body">
+                <!-- LOGIN -->
+                <form class="form" id="loginForm">
+                    <div class="field">
+                        <div class="label-row">
+                            <label for="loginEmail">Email</label>
+                        </div>
+                        <input
+                                class="input"
+                                id="loginEmail"
+                                type="email"
+                                autocomplete="email"
+
+                        />
+                        <div class="error" data-err="loginEmail"></div>
+                    </div>
+
+                    <div class="field">
+                        <div class="label-row">
+                            <label for="loginPassword">Password</label>
+                        </div>
+                        <input
+                                class="input"
+                                id="loginPassword"
+                                type="password"
+                                autocomplete="current-password"
+
+                        />
+                        <div class="error" data-err="loginPassword"></div>
+                    </div>
+
+                    <button class="btn btn-primary btn-block" type="submit">
+                        Log in
+                    </button>
+                </form>
+
+                <!-- SIGNUP -->
+                <form class="form hidden" id="signupForm">
+                    <div class="field">
+                        <div class="label-row">
+                            <label>You are: </label>
+                            <span class="hint">Choose client or provider</span>
+                        </div>
+                        <div class="segmented" id="role">
+                            <button type="button" data-role="client" class="active">
+                                Client
+                            </button>
+                            <button type="button" data-role="provider">Provider</button>
+                        </div>
+                    </div>
+
+                    <!-- CLIENT FIELDS -->
+                    <div id="clientFields" class="grid" style="gap: 12px">
+                        <div class="field">
+                            <label for="clientName">Full name</label>
+                            <input
+                                    class="input"
+                                    id="clientName"
+                                    type="text"
+                                    autocomplete="name"
+                                    placeholder="Your Name"
+
+                            />
+                            <div class="error" data-err="clientName"></div>
+                        </div>
+
+                        <div class="field">
+                            <label for="clientEmail">Email</label>
+                            <input
+                                    class="input"
+                                    id="clientEmail"
+                                    type="email"
+                                    autocomplete="email"
+                                    placeholder="youremail@example.com"
+
+                            />
+                            <div class="error" data-err="clientEmail"></div>
+                        </div>
+
+                        <div class="field">
+                            <label for="clientPassword">Password</label>
+                            <input
+                                    class="input"
+                                    id="clientPassword"
+                                    type="password"
+                                    autocomplete="new-password"
+
+                            />
+                            <div class="error" data-err="clientPassword"></div>
+                        </div>
+                    </div>
+
+                    <!-- PROVIDER FIELDS -->
+                    <div id="providerFields" class="grid hidden" style="gap: 12px">
+                        <div class="field">
+                            <label for="provName">Service name</label>
+                            <input class="input" id="provName" type="text"  />
+                            <div class="error" data-err="provName"></div>
+                        </div>
+
+                        <div class="field">
+                            <label for="provType">Service type</label>
+                            <select class="select" id="provType" >
+                                <option value="">Select type...</option>
+                                <option value="beauty">Beauty</option>
+                                <option value="health">Health</option>
+                                <option value="education">Education</option>
+                                <option value="home">Home services</option>
+                                <option value="other">Other</option>
+                            </select>
+                            <div class="error" data-err="provType"></div>
+                        </div>
+
+                        <div class="field">
+                            <div class="label-row">
+                                <label for="provDesc">Short description</label>
+                                <span class="hint"><span id="descCount">0</span>/200</span>
+                            </div>
+                            <textarea
+                                    class="textarea"
+                                    id="provDesc"
+                                    maxlength="200"
+
+                            ></textarea>
+                            <div class="error" data-err="provDesc"></div>
+                        </div>
+
+                        <div class="field">
+                            <label for="provPrice">Average price</label>
+                            <input
+                                    class="input"
+                                    id="provPrice"
+                                    type="number"
+                                    step="0.01"
+                                    min="0"
+                                    placeholder="25000.0"
+
+                            />
+                            <div class="error" data-err="provPrice"></div>
+                        </div>
+
+                        <div class="field">
+                            <label for="provLocation">Location</label>
+                            <input
+                                    class="input"
+                                    id="provLocation"
+                                    type="text"
+                                    placeholder="City / area(ex.:Astana, Uly-Dala 55/11)"
+
+                            />
+                            <div class="error" data-err="provLocation"></div>
+                        </div>
+
+                        <div class="field">
+                            <label for="provEmail">Email</label>
+                            <input
+                                    class="input"
+                                    id="provEmail"
+                                    type="email"
+                                    autocomplete="email"
+
+                            />
+                            <div class="error" data-err="provEmail"></div>
+                        </div>
+
+                        <div class="field">
+                            <label for="provPassword">Password</label>
+                            <input
+                                    class="input"
+                                    id="provPassword"
+                                    type="password"
+                                    autocomplete="new-password"
+
+                            />
+                            <div class="error" data-err="provPassword"></div>
+                        </div>
+                    </div>
+
+                    <button class="btn btn-primary btn-block" type="submit">
+                        Create account
+                    </button>
+                    <p class="hint">After registration you must verify your email.</p>
+                </form>
+
+                <!-- VERIFY EMAIL -->
+                <form class="form hidden" id="verifyForm">
+                    <div class="field">
+                        <div class="label-row">
+                            <label for="verifyEmail">Email</label>
+                            <span class="hint">We sent a 6-digit code to this email</span>
+                        </div>
+                        <input class="input" id="verifyEmail" type="email" autocomplete="email" readonly />
+                        <div class="error" data-err="verifyEmail"></div>
+                    </div>
+
+                    <div class="field">
+                        <div class="label-row">
+                            <label for="verifyCode">Verification code</label>
+                            <span class="hint">6 digits</span>
+                        </div>
+                        <input class="input" id="verifyCode" type="text" inputmode="numeric" maxlength="6" placeholder="123456" />
+                        <div class="error" data-err="verifyCode"></div>
+                    </div>
+
+                    <button class="btn btn-primary btn-block" type="submit">
+                        Verify email
+                    </button>
+
+                    <div class="row" style="gap: 10px; margin-top: 10px">
+                        <button class="btn btn-outline btn-block" type="button" id="resendCodeBtn">
+                            Resend code
+                        </button>
+                        <button class="btn btn-outline btn-block" type="button" id="backToLoginBtn">
+                            Back to login
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </section>
+    </div>
+</main>
+
+<script type="module" src="/js/auth.js"></script>
+</body>
+</html>
