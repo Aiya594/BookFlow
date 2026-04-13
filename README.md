@@ -171,4 +171,39 @@ Provider only:
 Contributors
 
 - [Aiya Zhakupova](https://github.com/Aiya594)
-- [Aizada Sembayeva](https://github.com/AizaSembaeva)
+- [Aizada Sembayeva](https://github.com/AizaSembaeva)## Docker Deployment
+
+This project includes a frontend, backend, PostgreSQL database, Prometheus, Grafana, and Node Exporter.
+
+### Run with Docker Compose
+
+1. Copy `.env.example` to `.env` and update values as needed.
+2. Build and start the stack:
+   ```powershell
+   docker compose up --build -d
+   ```
+3. Open:
+   - Frontend: http://localhost:3000
+   - Backend API: http://localhost:8080
+   - Prometheus: http://localhost:9090
+   - Grafana: http://localhost:3001
+
+### Run with Docker Swarm
+
+1. Initialize swarm if needed:
+   ```powershell
+   docker swarm init
+   ```
+2. Build the images locally:
+   ```powershell
+   docker compose build
+   ```
+3. Deploy the stack:
+   ```powershell
+   docker stack deploy -c docker-stack.yml bookflow
+   ```
+4. Inspect service replicas:
+   ```powershell
+   docker service ls
+   docker service ps bookflow_backend
+   ```

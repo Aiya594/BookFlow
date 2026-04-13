@@ -1,0 +1,25 @@
+groups:
+  - name: login-alerts
+    rules:
+      - alert: LoginSuccessRateWarning
+        expr: |
+          (rate(http_requests_total{endpoint="/api/v1/auth/login", status="200"}[5m]))
+          / (rate(http_requests_total{endpoint="/api/v1/auth/login"}[5m]))* 100 < 95
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Login success rate below SLO"
+          description: "Success rate is below 95% for login endpoint (POST /api/v1/auth/login)"
+
+
+      - alert: LoginSuccessRateCritical
+        expr: |
+          (rate(http_requests_total{endpoint="/api/v1/auth/login", status="200"}[5m]))
+          / (rate(http_requests_total{endpoint="/api/v1/auth/login"}[5m]))* 100 < 90
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "CRITICAL: Login success rate very low"
+          description: "Success rate dropped below 90%"
